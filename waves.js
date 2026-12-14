@@ -95,6 +95,7 @@
 
     function advanceSpawnQueue(deltaSeconds) {
       let timeRemaining = deltaSeconds;
+      let spawnedCount = 0;
       while (phase === "spawning") {
         const wave = currentWave();
         if (groupIndex >= wave.groups.length) {
@@ -120,11 +121,13 @@
           healthMultiplier: group.healthMultiplier,
           speedMultiplier: group.speedMultiplier
         });
+        spawnedCount += 1;
         spawnedInGroup += 1;
         pendingCount -= 1;
         spawnTimer = group.spawnInterval;
         if (timeRemaining <= 0) break;
       }
+      return spawnedCount;
     }
 
     function startNextPhase(activeEnemyCount) {
@@ -151,8 +154,8 @@
         throw new RangeError("Active enemy count must be a non-negative integer.");
       }
 
-      if (phase === "spawning") advanceSpawnQueue(deltaSeconds);
-      if (phase === "active" && pendingCount === 0 && activeEnemyCount === 0) {
+      const spawnedCount = phase === "spawning" ? advanceSpawnQueue(deltaSeconds) : 0;
+      if (phase === "active" && pendingCount === 0 && activeEnemyCount === 0 && spawnedCount === 0) {
         startNextPhase(activeEnemyCount);
       } else if (phase === "countdown") {
         const previousSeconds = Math.ceil(countdownRemaining);

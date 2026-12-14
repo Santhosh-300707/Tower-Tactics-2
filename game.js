@@ -24,6 +24,8 @@ const speedButton = document.querySelector("#speed-button");
 const nextLevelButton = document.querySelector("#next-level-button");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const mainMenuButton = document.querySelector("#main-menu-button");
+const soundToggleButton = document.querySelector("#sound-toggle-button");
+const soundToggleLabel = document.querySelector("#sound-toggle-label");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
@@ -88,6 +90,7 @@ let combatSystem;
 let waveSystem;
 let animationFrameId = null;
 let lastAmbientFrameTime = 0;
+const audioSystem = window.TowerTacticsAudio.createAudioSystem();
 const rewardSystem = window.TowerTacticsRewards.createRewardSystem({
   initialCoins: gameState.coins,
   onChange: handleRewardChange,
@@ -161,6 +164,16 @@ function updateUpgradeButton(tower) {
     `Upgrade ${tower.name} to level ${quote.nextLevel} for ${quote.cost} coins`
   );
   towerUpgradeButton.disabled = gameState.coins < quote.cost || gameState.finished;
+}
+
+function updateSoundButton() {
+  const muted = audioSystem.muted;
+  soundToggleButton.disabled = !audioSystem.supported;
+  soundToggleButton.setAttribute("aria-pressed", String(!muted));
+  soundToggleButton.setAttribute("aria-label", muted ? "Enable game sound" : "Mute game sound");
+  soundToggleLabel.textContent = audioSystem.supported
+    ? muted ? "SOUND OFF" : "SOUND ON"
+    : "SOUND N/A";
 }
 
 function updateLevelDisplay() {
@@ -253,6 +266,7 @@ function showTerminalScreen(gameOver, title, description) {
   updateWaveDisplay();
   clearRewardPulses();
   clearRewardNotifications();
+  audioSystem.play(gameOver ? "defeat" : "victory");
 
   levelCompleteTitle.textContent = title;
   levelCompleteDescription.textContent = description;
@@ -333,6 +347,7 @@ function createLevelSystems() {
   combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
   waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
     onWaveStarted(wave) {
+      audioSystem.play("wave");
       const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
       const bossGroup = wave.groups.find((group) => group.type === "boss" || group.type === "volcanoBoss");
       const bossName = levelConfiguration.bossName || "Boss";
@@ -353,6 +368,7 @@ function createLevelSystems() {
     },
     onWaveCompleted(wave, nextWaveNumber) {
       gameState.completedWaves = wave.number;
+      audioSystem.play("reward");
       rewardSystem.awardWave(wave.number);
       showRewardNotification({
         title: `WAVE ${wave.number} COMPLETED`,
@@ -385,6 +401,7 @@ function createLevelSystems() {
 
       rewardSystem.awardWave(wave.number);
       gameState.completedWaves = wave.number;
+      audioSystem.play("reward");
       showRewardNotification({
         title: `WAVE ${wave.number} COMPLETED`,
         message: "ALL WAVES CLEARED",
@@ -698,6 +715,7 @@ function upgradeSelectedTower() {
   if (!rewardSystem.spendCoins(quote.cost, "tower-upgrade")) {
     throw new Error("A tower upgrade completed without enough coins to pay for it.");
   }
+  audioSystem.play("upgrade");
   updateTowerInfo(upgradedTower);
   statusLabel.textContent = `${upgradedTower.name.toUpperCase()} UPGRADED · LEVEL ${upgradedTower.upgradeLevel}`;
   drawBattlefield();
@@ -748,6 +766,7 @@ function handleBattlefieldPointerDown(event) {
   if (!rewardSystem.spendCoins(result.cost)) {
     throw new Error("Tower placement succeeded without enough coins to complete the purchase.");
   }
+  audioSystem.play("place");
   updateTowerInfo(result.tower);
   statusLabel.textContent = `${result.tower.name.toUpperCase()} BUILT · −${result.cost} COINS`;
   drawBattlefield();
@@ -787,6 +806,7 @@ function startGame() {
   waveSystem.reset();
   clearRewardNotifications();
   gameState.started = true;
+  audioSystem.play("start");
   gameState.paused = false;
   gameState.finished = false;
   gameState.escapedEnemies = 0;
@@ -869,6 +889,7 @@ function returnToMainMenu() {
 function togglePause() {
   if (!gameState.started || gameState.finished) return;
   gameState.paused = !gameState.paused;
+  audioSystem.play(gameState.paused ? "pause" : "resume");
   pauseOverlay.classList.toggle("is-hidden", !gameState.paused);
   pauseButton.children[0].textContent = gameState.paused ? "▶" : "Ⅱ";
   pauseButton.children[1].textContent = gameState.paused ? "RESUME" : "PAUSE";
@@ -885,6 +906,21 @@ function toggleSpeed() {
   statusLabel.textContent = `GAME SPEED SET TO ${gameState.speed}×`;
 }
 
+async function toggleSound() {
+  try {
+    const available = await audioSystem.setMuted(!audioSystem.muted);
+    if (!available) {
+      showGameWarning("AUDIO IS NOT SUPPORTED IN THIS BROWSER");
+      return;
+    }
+    updateSoundButton();
+  } catch (error) {
+    updateSoundButton();
+    showGameWarning("SOUND COULD NOT BE STARTED");
+    console.error("Could not initialize game audio.", error);
+  }
+}
+
 startButton.addEventListener("click", startGame);
 gameStartButton.addEventListener("click", () => {
   if (gameState.started) restartCurrentLevel();
@@ -897,6 +933,7 @@ nextLevelButton.addEventListener("click", () => {
 });
 pauseButton.addEventListener("click", togglePause);
 speedButton.addEventListener("click", toggleSpeed);
+soundToggleButton.addEventListener("click", toggleSound);
 waveButton.addEventListener("click", () => {
   if (!gameState.started || gameState.paused || gameState.finished) return;
   if (waveSystem.startNextWave()) updateWaveDisplay();
@@ -923,6 +960,7 @@ initializeTowerPreviews();
 createLevelSystems();
 updateLevelDisplay();
 updateLevelSelection();
+updateSoundButton();
 updateWaveDisplay();
 coinsLabel.textContent = String(gameState.coins);
 scoreLabel.textContent = String(gameState.score);
