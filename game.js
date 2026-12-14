@@ -23,6 +23,7 @@ const pauseButton = document.querySelector("#pause-button");
 const speedButton = document.querySelector("#speed-button");
 const nextLevelButton = document.querySelector("#next-level-button");
 const replayLevelButton = document.querySelector("#replay-level-button");
+const mainMenuButton = document.querySelector("#main-menu-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
@@ -33,6 +34,7 @@ const levelNote = document.querySelector("#level-note");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteDescription = document.querySelector("#level-complete-description");
 const levelCompleteCard = document.querySelector(".level-complete-card");
+const completionMark = document.querySelector("#completion-mark");
 const level5Status = document.querySelector("#level-5-status");
 const bossHealthPanel = document.querySelector("#boss-health-panel");
 const bossHealthName = document.querySelector("#boss-health-name");
@@ -44,6 +46,8 @@ const rewardNotifications = document.querySelector("#reward-notifications");
 const mapNameLabel = document.querySelector("#map-name");
 const levelCompleteScore = document.querySelector("#level-complete-score");
 const levelCompleteCoins = document.querySelector("#level-complete-coins");
+const levelCompleteWaves = document.querySelector("#level-complete-waves");
+const levelCompleteDefeated = document.querySelector("#level-complete-defeated");
 const waveLabel = document.querySelector("#wave");
 const waveMessageLabel = document.querySelector("#wave-message");
 const waveRemainingLabel = document.querySelector("#wave-remaining");
@@ -66,15 +70,19 @@ const gameState = {
   selectedTowerId: null,
   pointer: null,
   coins: levelConfiguration.startingCoins,
+  coinsEarned: 0,
   score: 0,
   level: levelConfiguration.number,
   lives: levelConfiguration.startingLives,
   escapedEnemies: 0,
   defeatedEnemies: 0,
+  completedWaves: 0,
   finalBossDefeated: false,
   lastFrameTime: null
 };
 const rewardPulseTimers = new WeakMap();
+const rewardPulseTimerIds = new Set();
+const rewardNotificationTimers = new Set();
 let enemySystem;
 let combatSystem;
 let waveSystem;
@@ -92,11 +100,28 @@ function replayBalancePulse(element, className) {
   void element.offsetWidth;
   element.classList.add(className);
   const previousTimer = rewardPulseTimers.get(element);
-  if (previousTimer !== undefined) window.clearTimeout(previousTimer);
-  rewardPulseTimers.set(element, window.setTimeout(() => {
-    element.classList.remove(className);
+  if (previousTimer !== undefined) {
+    window.clearTimeout(previousTimer);
+    rewardPulseTimerIds.delete(previousTimer);
+  }
+  const timer = window.setTimeout(() => {
+    if (rewardPulseTimers.get(element) === timer) {
+      element.classList.remove(className);
+      rewardPulseTimers.delete(element);
+    }
+    rewardPulseTimerIds.delete(timer);
+  }, 550);
+  rewardPulseTimers.set(element, timer);
+  rewardPulseTimerIds.add(timer);
+}
+
+function clearRewardPulses() {
+  for (const timer of rewardPulseTimerIds) window.clearTimeout(timer);
+  rewardPulseTimerIds.clear();
+  [coinsLabel, scoreLabel].forEach((element) => {
+    element.classList.remove("coin-gain", "coin-spend", "score-gain");
     rewardPulseTimers.delete(element);
-  }, 550));
+  });
 }
 
 function handleRewardChange(balances, change) {
@@ -104,7 +129,11 @@ function handleRewardChange(balances, change) {
   gameState.score = balances.score;
   coinsLabel.textContent = String(balances.coins);
   scoreLabel.textContent = String(balances.score);
-  if (change.reason === "reset") return;
+  if (change.reason === "reset") {
+    gameState.coinsEarned = 0;
+    return;
+  }
+  if (change.coinDelta > 0) gameState.coinsEarned += change.coinDelta;
   if (change.coinDelta > 0) replayBalancePulse(coinsLabel, "coin-gain");
   else if (change.coinDelta < 0) replayBalancePulse(coinsLabel, "coin-spend");
   if (change.scoreDelta > 0) replayBalancePulse(scoreLabel, "score-gain");
@@ -143,6 +172,8 @@ function updateLevelDisplay() {
   levelCompleteTitle.textContent = `LEVEL ${gameState.level} COMPLETED`;
   levelCompleteDescription.textContent = `${levelConfiguration.name.toUpperCase()} IS SECURE`;
   levelCompleteCard.classList.remove("game-victory");
+  levelCompleteCard.classList.remove("game-over");
+  completionMark.textContent = "✦";
   replayLevelButton.textContent = `REPLAY LEVEL ${gameState.level}`;
   canvas.setAttribute("aria-label", `${levelConfiguration.name} battlefield with a winding road, tower placement zones, entrance, and base`);
   document.title = `G0077: Tower Tactics - Level ${gameState.level}: ${levelConfiguration.name}`;
@@ -180,6 +211,67 @@ function updateCompletionActions() {
     : `LEVEL ${nextLevelNumber} UNLOCKED · COMING SOON`;
   replayLevelButton.textContent = `REPLAY LEVEL ${gameState.level}`;
   updateLevelSelection();
+}
+
+function completedWaveCount() {
+  const progress = waveSystem.getProgress(enemySystem.activeCount);
+  return Math.min(gameState.completedWaves, progress.totalWaves);
+}
+
+function updateCompletionResults() {
+  levelCompleteScore.textContent = gameState.score.toLocaleString();
+  levelCompleteCoins.textContent = gameState.coinsEarned.toLocaleString();
+  levelCompleteWaves.textContent = `${completedWaveCount()} / ${levelConfiguration.waves.length}`;
+  levelCompleteDefeated.textContent = gameState.defeatedEnemies.toLocaleString();
+}
+
+function setGameplayControlsDisabled(disabled) {
+  towerButtons.forEach((button) => {
+    button.disabled = disabled;
+  });
+  speedButton.disabled = disabled;
+  if (disabled) {
+    towerUpgradeButton.disabled = true;
+    return;
+  }
+
+  const selectedTower = gameState.selectedTowerId
+    ? towerSystem.getTowers().find((tower) => tower.id === gameState.selectedTowerId)
+    : null;
+  updateUpgradeButton(selectedTower);
+}
+
+function showTerminalScreen(gameOver, title, description) {
+  if (gameState.finished) return;
+
+  gameState.finished = true;
+  gameState.paused = true;
+  towerUpgradeButton.disabled = true;
+  pauseButton.disabled = true;
+  pauseOverlay.classList.add("is-hidden");
+  setGameplayControlsDisabled(true);
+  updateWaveDisplay();
+  clearRewardPulses();
+  clearRewardNotifications();
+
+  levelCompleteTitle.textContent = title;
+  levelCompleteDescription.textContent = description;
+  completionMark.textContent = gameOver ? "!" : "✦";
+  levelCompleteCard.classList.toggle("game-over", gameOver);
+  levelCompleteCard.classList.toggle("game-victory", !gameOver && gameState.level === TOTAL_LEVELS);
+  if (gameOver) nextLevelButton.hidden = true;
+  replayLevelButton.textContent = gameOver
+    ? `RETRY LEVEL ${gameState.level}`
+    : `REPLAY LEVEL ${gameState.level}`;
+  statusLabel.textContent = gameOver ? "GAME OVER · RETRY OR RETURN TO THE MAIN MENU" : title;
+  waveMessageLabel.textContent = gameOver ? "DEFENSES OVERWHELMED" : "ALL WAVES CLEARED";
+  updateCompletionResults();
+  levelCompleteOverlay.classList.remove("is-hidden");
+
+  const initialAction = gameOver
+    ? replayLevelButton
+    : nextLevelButton.hidden ? replayLevelButton : nextLevelButton;
+  initialAction.focus();
 }
 
 function selectLevel(levelNumber) {
@@ -222,7 +314,11 @@ function showRewardNotification(notification) {
     rewardNotifications.firstElementChild.remove();
   }
   rewardNotifications.append(toast);
-  window.setTimeout(() => toast.remove(), 2800);
+  const timer = window.setTimeout(() => {
+    toast.remove();
+    rewardNotificationTimers.delete(timer);
+  }, 2800);
+  rewardNotificationTimers.add(timer);
 }
 
 function showGameWarning(message) {
@@ -256,6 +352,7 @@ function createLevelSystems() {
       updateWaveDisplay();
     },
     onWaveCompleted(wave, nextWaveNumber) {
+      gameState.completedWaves = wave.number;
       rewardSystem.awardWave(wave.number);
       showRewardNotification({
         title: `WAVE ${wave.number} COMPLETED`,
@@ -287,6 +384,7 @@ function createLevelSystems() {
       }
 
       rewardSystem.awardWave(wave.number);
+      gameState.completedWaves = wave.number;
       showRewardNotification({
         title: `WAVE ${wave.number} COMPLETED`,
         message: "ALL WAVES CLEARED",
@@ -323,6 +421,8 @@ function createLevelSystems() {
 }
 
 function clearRewardNotifications() {
+  for (const timer of rewardNotificationTimers) window.clearTimeout(timer);
+  rewardNotificationTimers.clear();
   rewardNotifications.replaceChildren();
 }
 
@@ -439,15 +539,20 @@ function updateBattle(deltaSeconds) {
 
   const escapedThisUpdate = enemySystem.update(scaledDelta);
   gameState.escapedEnemies += escapedThisUpdate;
-  combatSystem.update(scaledDelta);
-  waveSystem.update(scaledDelta, enemySystem.activeCount);
-  updateBossHealthDisplay();
-  updateWaveDisplay();
   if (escapedThisUpdate > 0) {
     gameState.lives = Math.max(0, gameState.lives - escapedThisUpdate);
     livesLabel.textContent = String(gameState.lives);
     statusLabel.textContent = `${escapedThisUpdate} ${escapedThisUpdate === 1 ? "ENEMY" : "ENEMIES"} ESCAPED · ${gameState.lives} LIVES REMAINING`;
+    if (gameState.lives === 0) {
+      showTerminalScreen(true, "GAME OVER", "YOUR BASE HAS FALLEN · RETRY TO DEFEND THE KINGDOM");
+      return;
+    }
   }
+
+  combatSystem.update(scaledDelta);
+  waveSystem.update(scaledDelta, enemySystem.activeCount);
+  updateBossHealthDisplay();
+  updateWaveDisplay();
   if (
     waveSystem.phase === "complete" &&
     enemySystem.activeCount === 0 &&
@@ -457,21 +562,16 @@ function updateBattle(deltaSeconds) {
   ) {
     const gameVictory = gameState.level === TOTAL_LEVELS && gameState.finalBossDefeated;
     if (gameState.level === TOTAL_LEVELS && !gameVictory) {
-      levelCompleteTitle.textContent = "THE VOLCANO KING ESCAPED";
-      levelCompleteDescription.textContent = "REPLAY LEVEL 5 TO SAVE THE KINGDOM";
-      levelCompleteCard.classList.remove("game-victory");
-      statusLabel.textContent = "FINAL BOSS ESCAPED · THE KINGDOM REMAINS IN DANGER";
-    } else {
-      statusLabel.textContent = gameVictory
-        ? "GAME VICTORY · ALL FIVE KINGDOMS SECURED"
-        : `LEVEL ${gameState.level} COMPLETED · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
+      showTerminalScreen(true, "THE VOLCANO KING ESCAPED", "THE FINAL BOSS SURVIVED · RETRY TO SAVE THE KINGDOMS");
+      return;
     }
-    gameState.finished = true;
-    towerUpgradeButton.disabled = true;
-    pauseButton.disabled = true;
-    levelCompleteScore.textContent = gameState.score.toLocaleString();
-    levelCompleteCoins.textContent = gameState.coins.toLocaleString();
-    levelCompleteOverlay.classList.remove("is-hidden");
+    showTerminalScreen(
+      false,
+      gameVictory ? "GAME VICTORY!" : `LEVEL ${gameState.level} COMPLETED`,
+      gameVictory
+        ? "VOLCANO KING DEFEATED · ALL FIVE KINGDOMS SECURED"
+        : `${levelConfiguration.name.toUpperCase()} IS SECURE`
+    );
   }
 }
 
@@ -691,6 +791,7 @@ function startGame() {
   gameState.finished = false;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
+  gameState.completedWaves = 0;
   gameState.finalBossDefeated = false;
   gameState.lastFrameTime = null;
   gameState.selectedTowerId = null;
@@ -720,6 +821,7 @@ function resetGame() {
   gameState.level = levelConfiguration.number;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
+  gameState.completedWaves = 0;
   gameState.finalBossDefeated = false;
   gameState.lastFrameTime = null;
   gameState.selectedTowerId = null;
@@ -729,10 +831,11 @@ function resetGame() {
   combatSystem.clear();
   towerSystem.clear();
   waveSystem.reset();
+  clearRewardPulses();
+  clearRewardNotifications();
   rewardSystem.reset(levelConfiguration.startingCoins);
   updateLevelDisplay();
   livesLabel.textContent = String(gameState.lives);
-  clearRewardNotifications();
   gameStartButton.children[0].textContent = "▶";
   gameStartButton.children[1].textContent = "START GAME";
   pauseButton.children[0].textContent = "Ⅱ";
@@ -745,12 +848,22 @@ function resetGame() {
   nextLevelButton.hidden = true;
   introOverlay.classList.remove("is-hidden");
   updateTowerSelection("archer");
+  setGameplayControlsDisabled(false);
   waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
   updateWaveDisplay();
   updateLevelSelection();
   statusLabel.textContent = `${levelConfiguration.name.toUpperCase()} · AWAITING ORDERS`;
   drawBattlefield();
   if (mapRenderer.map.biome === "volcanic") requestGameAnimationFrame();
+}
+
+function restartCurrentLevel() {
+  resetGame();
+  startGame();
+}
+
+function returnToMainMenu() {
+  resetGame();
 }
 
 function togglePause() {
@@ -774,10 +887,11 @@ function toggleSpeed() {
 
 startButton.addEventListener("click", startGame);
 gameStartButton.addEventListener("click", () => {
-  if (gameState.started) resetGame();
+  if (gameState.started) restartCurrentLevel();
   else startGame();
 });
-replayLevelButton.addEventListener("click", resetGame);
+replayLevelButton.addEventListener("click", restartCurrentLevel);
+mainMenuButton.addEventListener("click", returnToMainMenu);
 nextLevelButton.addEventListener("click", () => {
   if (!nextLevelButton.disabled) selectLevel(gameState.level + 1);
 });

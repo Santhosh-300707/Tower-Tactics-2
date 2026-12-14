@@ -67,16 +67,19 @@
           </div>
           <div class="pause-overlay level-complete-overlay is-hidden" id="level-complete-overlay" role="dialog" aria-modal="true" aria-labelledby="level-complete-title" aria-describedby="level-complete-description">
             <div class="pause-card level-complete-card">
-              <span class="pause-mark" aria-hidden="true">✦</span>
+              <span class="pause-mark" id="completion-mark" aria-hidden="true">✦</span>
               <strong id="level-complete-title">LEVEL 1 COMPLETED</strong>
               <span id="level-complete-description">GREEN VALLEY IS SECURE</span>
               <div class="completion-results">
                 <span>FINAL SCORE <strong id="level-complete-score">0</strong></span>
-                <span>COINS <strong id="level-complete-coins">200</strong></span>
+                <span>COINS EARNED <strong id="level-complete-coins">0</strong></span>
+                <span>WAVES CLEARED <strong id="level-complete-waves">0 / 10</strong></span>
+                <span>ENEMIES DEFEATED <strong id="level-complete-defeated">0</strong></span>
               </div>
               <div class="completion-actions">
                 <button class="completion-button" id="next-level-button" type="button" hidden>PLAY LEVEL 2</button>
-                <button class="completion-button completion-button-secondary" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+                <button class="completion-button" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+                <button class="completion-button completion-button-secondary" id="main-menu-button" type="button">MAIN MENU</button>
               </div>
             </div>
           </div>
