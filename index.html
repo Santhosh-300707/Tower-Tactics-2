@@ -16,6 +16,11 @@
         </a>
         <section class="hud" aria-label="Game status">
           <div class="hud-item">
+            <span class="hud-icon level-icon" aria-hidden="true">⌁</span>
+            <span class="hud-value" id="level">1 / 5</span>
+            <span class="hud-label">LEVEL</span>
+          </div>
+          <div class="hud-item">
             <span class="hud-icon score-icon" aria-hidden="true">★</span>
             <span class="hud-value" id="score">0</span>
             <span class="hud-label">SCORE</span>
@@ -30,11 +35,6 @@
             <span class="hud-value" id="lives">20</span>
             <span class="hud-label">LIVES</span>
           </div>
-          <div class="hud-item">
-            <span class="hud-icon level-icon" aria-hidden="true">⌁</span>
-            <span class="hud-value" id="level">1 / 5</span>
-            <span class="hud-label">LEVEL</span>
-          </div>
         </section>
       </header>
 
@@ -43,6 +43,13 @@
           <canvas id="battlefield" width="1280" height="720" aria-label="Green battlefield with a winding enemy path and a defender base">
             Your browser does not support HTML5 Canvas. Please use a modern browser to play G0077: Tower Tactics.
           </canvas>
+          <div class="pause-overlay is-hidden" id="pause-overlay" aria-live="polite">
+            <div class="pause-card">
+              <span class="pause-mark" aria-hidden="true">Ⅱ</span>
+              <strong>GAME PAUSED</strong>
+              <span>Resume when you are ready</span>
+            </div>
+          </div>
           <div class="intro-overlay" id="intro-overlay">
             <div class="intro-card">
               <span class="eyebrow">STRATEGY · 2D TOWER DEFENSE</span>
@@ -53,12 +60,43 @@
             </div>
           </div>
         </div>
+        <section class="control-panel" aria-label="Game controls">
+          <div class="tower-picker">
+            <div class="panel-heading">
+              <span class="panel-heading-icon" aria-hidden="true">⌖</span>
+              <span><strong>SELECT TOWER</strong><small>Choose a defense unit</small></span>
+            </div>
+            <div class="tower-options">
+              <button class="tower-button selected" type="button" data-tower="archer" aria-pressed="true">
+                <span class="tower-symbol archer-symbol" aria-hidden="true">➤</span>
+                <span class="tower-name">Archer</span>
+                <span class="tower-cost"><span aria-hidden="true">◆</span> 50</span>
+              </button>
+              <button class="tower-button" type="button" data-tower="cannon" aria-pressed="false">
+                <span class="tower-symbol cannon-symbol" aria-hidden="true">✹</span>
+                <span class="tower-name">Cannon</span>
+                <span class="tower-cost"><span aria-hidden="true">◆</span> 80</span>
+              </button>
+            </div>
+          </div>
+          <div class="action-controls">
+            <button class="action-button start-control" id="game-start-button" type="button">
+              <span aria-hidden="true">▶</span><span>START GAME</span>
+            </button>
+            <button class="action-button" id="pause-button" type="button" disabled>
+              <span aria-hidden="true">Ⅱ</span><span>PAUSE</span>
+            </button>
+            <button class="action-button speed-control" id="speed-button" type="button" aria-label="Game speed: 1x">
+              <span aria-hidden="true">»</span><span id="speed-label">1× SPEED</span>
+            </button>
+          </div>
+        </section>
         <footer class="game-footer">
           <div class="status-indicator"><span class="status-dot" aria-hidden="true"></span><span id="status" aria-live="polite">OUTPOST SECURE · AWAITING ORDERS</span></div>
           <span class="map-label">GREENRIDGE PASS <b>·</b> SECTOR 01</span>
         </footer>
       </section>
-      <p class="page-note">G0077 <span>—</span> PHASE 1: PROJECT SETUP &amp; INITIALIZATION</p>
+      <p class="page-note">G0077 <span>—</span> PHASE 2: GAME SCREEN DESIGN &amp; CANVAS SETUP</p>
     </main>
     <script src="game.js"></script>
   </body>
