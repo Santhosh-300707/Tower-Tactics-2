@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101a20">
+    <title>G0077: Tower Tactics</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="G0077: Tower Tactics home">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span class="brand-title">G0077: <strong>TOWER TACTICS</strong></span>
+        </a>
+        <section class="hud" aria-label="Game status">
+          <div class="hud-item">
+            <span class="hud-icon score-icon" aria-hidden="true">★</span>
+            <span class="hud-value" id="score">0</span>
+            <span class="hud-label">SCORE</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-icon coin-icon" aria-hidden="true">◆</span>
+            <span class="hud-value" id="coins">130</span>
+            <span class="hud-label">COINS</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-icon lives-icon" aria-hidden="true">♥</span>
+            <span class="hud-value" id="lives">20</span>
+            <span class="hud-label">LIVES</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-icon level-icon" aria-hidden="true">⌁</span>
+            <span class="hud-value" id="level">1 / 5</span>
+            <span class="hud-label">LEVEL</span>
+          </div>
+        </section>
+      </header>
+
+      <section class="game-card" aria-label="Tower Tactics battlefield">
+        <div class="battlefield">
+          <canvas id="battlefield" width="1280" height="720" aria-label="Green battlefield with a winding enemy path and a defender base">
+            Your browser does not support HTML5 Canvas. Please use a modern browser to play G0077: Tower Tactics.
+          </canvas>
+          <div class="intro-overlay" id="intro-overlay">
+            <div class="intro-card">
+              <span class="eyebrow">STRATEGY · 2D TOWER DEFENSE</span>
+              <h1>G0077: TOWER<br><span>TACTICS</span></h1>
+              <p>Defend the pass. Your tactics decide the outcome.</p>
+              <button class="start-button" id="start-button" type="button">START GAME <span aria-hidden="true">→</span></button>
+              <span class="level-note">LEVEL 1 OF 5 <i aria-hidden="true"></i> INITIAL DEPLOYMENT</span>
+            </div>
+          </div>
+        </div>
+        <footer class="game-footer">
+          <div class="status-indicator"><span class="status-dot" aria-hidden="true"></span><span id="status" aria-live="polite">OUTPOST SECURE · AWAITING ORDERS</span></div>
+          <span class="map-label">GREENRIDGE PASS <b>·</b> SECTOR 01</span>
+        </footer>
+      </section>
+      <p class="page-note">G0077 <span>—</span> PHASE 1: PROJECT SETUP &amp; INITIALIZATION</p>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
