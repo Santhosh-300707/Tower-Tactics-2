@@ -5,12 +5,18 @@
     basic: 100,
     fast: 150,
     heavy: 300,
-    boss: 2500
+    elite: 700,
+    boss: 2500,
+    volcanoBoss: 5000
   });
   const HEAVY_BONUS_COINS = 10;
+  const ELITE_BONUS_COINS = 25;
   const BOSS_BONUS_COINS = 100;
+  const VOLCANO_BOSS_BONUS_COINS = 500;
   const LEVEL_COMPLETION_COINS = 100;
   const LEVEL_COMPLETION_SCORE = 1000;
+  const FINAL_VICTORY_COINS = 1000;
+  const FINAL_VICTORY_SCORE = 5000;
 
   function createRewardSystem(options) {
     const config = options || {};
@@ -32,6 +38,7 @@
     const awardedLevels = new Set();
     let coins = startingCoins;
     let score = 0;
+    let victoryAwarded = false;
 
     function snapshot() {
       return Object.freeze({ coins, score });
@@ -91,15 +98,23 @@
       if (!Number.isFinite(enemy.reward) || enemy.reward < 0 || scoreValue === undefined) {
         throw new TypeError("Enemy reward data is invalid.");
       }
-      const bonusCoins = enemy.type === "boss"
-        ? BOSS_BONUS_COINS
-        : enemy.type === "heavy" ? HEAVY_BONUS_COINS : 0;
+      const bonusCoins = enemy.type === "volcanoBoss"
+        ? VOLCANO_BOSS_BONUS_COINS
+        : enemy.type === "boss"
+          ? BOSS_BONUS_COINS
+          : enemy.type === "elite"
+            ? ELITE_BONUS_COINS
+            : enemy.type === "heavy" ? HEAVY_BONUS_COINS : 0;
       const totalCoins = enemy.reward + bonusCoins;
       awardedEnemies.add(enemy.id);
       grant(totalCoins, scoreValue, "enemy-defeated");
-      const bonusText = enemy.type === "boss"
-        ? ` · +${bonusCoins} BOSS BONUS`
-        : bonusCoins > 0 ? ` · +${bonusCoins} HEAVY BONUS` : "";
+      const bonusText = enemy.type === "volcanoBoss"
+        ? ` · +${bonusCoins} VOLCANO KING BONUS`
+        : enemy.type === "boss"
+          ? ` · +${bonusCoins} BOSS BONUS`
+          : enemy.type === "elite"
+            ? ` · +${bonusCoins} ELITE BONUS`
+            : bonusCoins > 0 ? ` · +${bonusCoins} HEAVY BONUS` : "";
       notify(
         `+${totalCoins} COINS`,
         `${enemy.type.toUpperCase()} DEFEATED · +${scoreValue} SCORE${bonusText}`,
@@ -146,6 +161,25 @@
       });
     }
 
+    function awardGameVictory() {
+      if (victoryAwarded) {
+        return Object.freeze({ awarded: false, coins: 0, score: 0 });
+      }
+
+      grant(FINAL_VICTORY_COINS, FINAL_VICTORY_SCORE, "game-victory");
+      victoryAwarded = true;
+      notify(
+        "GAME VICTORY",
+        `+${FINAL_VICTORY_COINS} COINS · +${FINAL_VICTORY_SCORE} SCORE`,
+        "level"
+      );
+      return Object.freeze({
+        awarded: true,
+        coins: FINAL_VICTORY_COINS,
+        score: FINAL_VICTORY_SCORE
+      });
+    }
+
     function reset(nextCoins) {
       const balance = nextCoins === undefined ? startingCoins : nextCoins;
       if (!Number.isFinite(balance) || balance < 0) {
@@ -158,6 +192,7 @@
       awardedEnemies.clear();
       awardedWaves.clear();
       awardedLevels.clear();
+      victoryAwarded = false;
       if (onChange) {
         onChange(snapshot(), Object.freeze({ coinDelta, scoreDelta, reason: "reset" }));
       }
@@ -172,6 +207,7 @@
       awardEnemy,
       awardWave,
       awardLevel,
+      awardGameVictory,
       reset
     });
   }

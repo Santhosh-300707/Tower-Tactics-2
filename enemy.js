@@ -26,6 +26,14 @@
       radius: 16,
       color: "#737b83"
     }),
+    elite: Object.freeze({
+      health: 360,
+      speed: 64,
+      resistance: 0.42,
+      reward: 42,
+      radius: 18,
+      color: "#d67d36"
+    }),
     boss: Object.freeze({
       health: 1000,
       speed: 27,
@@ -33,6 +41,14 @@
       reward: 180,
       radius: 27,
       color: "#82c9dc"
+    }),
+    volcanoBoss: Object.freeze({
+      health: 1400,
+      speed: 30,
+      resistance: 0.32,
+      reward: 300,
+      radius: 34,
+      color: "#ed6239"
     })
   });
 
@@ -377,11 +393,123 @@
       context.fill();
     }
 
+    function drawElite(context, enemy, stride) {
+      context.fillStyle = "#493128";
+      context.fillRect(-9, 10 + stride * 0.35, 6, 10);
+      context.fillRect(6, 10 - stride * 0.35, 6, 10);
+      context.fillStyle = "#633b2c";
+      context.beginPath();
+      context.ellipse(0, 3, 17, 15, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = enemy.color;
+      context.beginPath();
+      context.ellipse(0, 0, 14, 12, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#4a3130";
+      context.beginPath();
+      context.moveTo(-14, -5);
+      context.lineTo(-18, -19);
+      context.lineTo(-7, -13);
+      context.lineTo(0, -22);
+      context.lineTo(8, -13);
+      context.lineTo(18, -18);
+      context.lineTo(14, -3);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#ffc05a";
+      context.fillRect(-10, -5, 6, 3);
+      context.fillRect(5, -5, 6, 3);
+      context.strokeStyle = "#ffb04b";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(-7, 4);
+      context.lineTo(0, 9);
+      context.lineTo(8, 3);
+      context.stroke();
+      context.fillStyle = "#34282b";
+      context.beginPath();
+      context.moveTo(12, 1);
+      context.lineTo(23, 4);
+      context.lineTo(19, 20);
+      context.lineTo(10, 15);
+      context.closePath();
+      context.fill();
+    }
+
+    function drawVolcanoBoss(context, enemy, stride) {
+      const pulse = 0.5 + Math.sin(enemy.age * 4.5) * 0.12;
+      context.save();
+      context.globalAlpha = pulse;
+      context.shadowColor = "#ff4a22";
+      context.shadowBlur = 14;
+      context.strokeStyle = "#ff8a37";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(0, 0, enemy.radius + 9 + Math.sin(enemy.age * 5.5) * 2, 0, Math.PI * 2);
+      context.stroke();
+      context.restore();
+
+      context.fillStyle = "#33262b";
+      context.fillRect(-16, 20 + stride * 0.3, 11, 15);
+      context.fillRect(6, 20 - stride * 0.3, 11, 15);
+      context.fillStyle = "#5b302c";
+      context.beginPath();
+      context.ellipse(0, 5, 29, 27, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = enemy.color;
+      context.beginPath();
+      context.ellipse(0, 1, 24, 23, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#30252b";
+      context.beginPath();
+      context.moveTo(-21, -6);
+      context.lineTo(-29, -26);
+      context.lineTo(-13, -20);
+      context.lineTo(-4, -35);
+      context.lineTo(5, -23);
+      context.lineTo(22, -32);
+      context.lineTo(20, -8);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#ff9737";
+      context.beginPath();
+      context.moveTo(-17, -8);
+      context.lineTo(-22, -21);
+      context.lineTo(-11, -16);
+      context.lineTo(-4, -29);
+      context.lineTo(3, -18);
+      context.lineTo(17, -26);
+      context.lineTo(16, -8);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#fff0a1";
+      context.fillRect(-13, -2, 7, 4);
+      context.fillRect(7, -2, 7, 4);
+      context.strokeStyle = "#ffca58";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(-13, 8);
+      context.lineTo(-5, 15);
+      context.lineTo(1, 8);
+      context.lineTo(9, 15);
+      context.lineTo(15, 7);
+      context.stroke();
+      context.fillStyle = "#39262a";
+      context.beginPath();
+      context.moveTo(16, 2);
+      context.lineTo(31, 6);
+      context.lineTo(27, 25);
+      context.lineTo(13, 20);
+      context.closePath();
+      context.fill();
+    }
+
     function drawEnemy(context, enemy) {
       const position = path.sample(enemy.distance);
       const healthRatio = enemy.health / enemy.maxHealth;
-      const barWidth = enemy.type === "boss" ? 88 : enemy.type === "heavy" ? 40 : 34;
-      const barHeight = enemy.type === "boss" ? 8 : 5;
+      const isBoss = enemy.type === "boss" || enemy.type === "volcanoBoss";
+      const barWidth = enemy.type === "volcanoBoss" ? 104 : enemy.type === "boss" ? 88 : enemy.type === "elite" ? 48 : enemy.type === "heavy" ? 40 : 34;
+      const barHeight = enemy.type === "volcanoBoss" ? 10 : isBoss ? 8 : 5;
       const bob = Math.sin(enemy.age * 10) * 1.4;
       const stride = Math.sin(enemy.age * 13) * 2.4;
 
@@ -396,14 +524,20 @@
       context.fillRect(-barWidth / 2, -enemy.radius - 17, barWidth, barHeight);
       context.fillStyle = enemy.type === "boss"
         ? healthRatio > 0.5 ? "#83e6f4" : "#f08c83"
-        : healthRatio > 0.6 ? "#8bd283" : healthRatio > 0.3 ? "#e5c365" : "#e97168";
+        : enemy.type === "volcanoBoss"
+          ? healthRatio > 0.5 ? "#ffac43" : "#f24e35"
+          : enemy.type === "elite"
+            ? healthRatio > 0.5 ? "#f8a344" : "#ed6543"
+            : healthRatio > 0.6 ? "#8bd283" : healthRatio > 0.3 ? "#e5c365" : "#e97168";
       context.fillRect(-barWidth / 2 + 1, -enemy.radius - 16, (barWidth - 2) * healthRatio, barHeight - 2);
 
       context.translate(0, bob);
       context.rotate(position.angle);
       if (enemy.type === "fast") drawFast(context, enemy, stride);
       else if (enemy.type === "heavy") drawHeavy(context, enemy, stride);
+      else if (enemy.type === "elite") drawElite(context, enemy, stride);
       else if (enemy.type === "boss") drawBoss(context, enemy, stride);
+      else if (enemy.type === "volcanoBoss") drawVolcanoBoss(context, enemy, stride);
       else drawBasic(context, enemy, stride);
       context.restore();
     }
@@ -511,9 +645,10 @@
     }
 
     function getBossStatus() {
-      const boss = enemies.find((enemy) => enemy.type === "boss");
+      const boss = enemies.find((enemy) => enemy.type === "boss" || enemy.type === "volcanoBoss");
       if (!boss) return null;
       return Object.freeze({
+        type: boss.type,
         health: boss.health,
         maxHealth: boss.maxHealth
       });

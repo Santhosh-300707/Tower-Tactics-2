@@ -182,6 +182,10 @@ canvas {
 .boss-health-heading > span { color: #b7dce7; }
 .boss-health-track { height: 9px; overflow: hidden; border: 1px solid rgba(194, 238, 248, .5); border-radius: 999px; background: #243947; }
 .boss-health-track > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #62c6df, #b5f4fb); transition: width .12s linear; }
+.boss-health-panel.boss-health-volcano { border-color: rgba(255, 125, 61, .8); background: rgba(49, 26, 27, .96); }
+.boss-health-volcano .boss-health-heading > span { color: #ffd2a0; }
+.boss-health-volcano .boss-health-track { border-color: rgba(255, 193, 113, .58); background: #3c2628; }
+.boss-health-volcano .boss-health-track > span { background: linear-gradient(90deg, #e7442d, #ffbd4e); }
 
 .reward-toast {
   display: grid;
@@ -303,6 +307,9 @@ canvas {
 .level-complete-overlay { z-index: 3; background: rgba(10, 19, 20, .74); }
 .level-complete-card { width: min(460px, 90%); padding: 24px; }
 .level-complete-card .pause-mark { color: #edc66e; }
+.level-complete-card.game-victory { border-color: rgba(255, 139, 66, .72); box-shadow: 0 0 45px rgba(235, 84, 38, .2), 0 16px 55px rgba(0, 0, 0, .35); }
+.level-complete-card.game-victory .pause-mark { color: #ff9a4f; text-shadow: 0 0 20px rgba(255, 117, 51, .8); }
+.level-complete-card.game-victory #level-complete-title { color: #ffd08a; }
 .level-complete-card > span { color: #aab8b0; font-size: 12px; }
 .completion-results {
   display: flex;
@@ -369,7 +376,7 @@ h1 {
 h1 span { color: #9bd17a; }
 .intro-card p { margin: 17px 0 22px; color: #b9c6bf; font-size: 14px; }
 
-.level-select { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.level-select { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
 .level-choice {
   display: grid;
   min-height: 48px;
@@ -621,9 +628,9 @@ h1 span { color: #9bd17a; }
   .eyebrow { font-size: 8px; }
   h1 { margin: 4px 0 2px; font-size: clamp(22px, 6vw, 28px); }
   .intro-card p { display: none; }
-  .level-select { gap: 5px; margin-bottom: 5px; }
+  .level-select { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 5px; }
   .start-button { min-height: 32px; }
-  .level-note { margin-top: 5px; font-size: 7px; }
+  .level-note { display: none; }
   .level-choice { min-height: 30px; gap: 2px; padding: 3px 1px; }
   .level-choice strong { font-size: 9px; }
   .level-choice small { font-size: 6px; line-height: 1; }

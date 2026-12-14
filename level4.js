@@ -143,6 +143,7 @@
     name: "Frozen Kingdom",
     difficulty: "Very Hard",
     mapId: "frozenkingdom",
+    bossName: "Frost King",
     startingCoins: 380,
     startingLives: 20,
     waves

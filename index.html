@@ -51,10 +51,10 @@
           <div class="reward-notifications" id="reward-notifications" aria-live="polite" aria-relevant="additions"></div>
           <section class="boss-health-panel is-hidden" id="boss-health-panel" aria-live="polite" aria-label="Boss health">
             <div class="boss-health-heading">
-              <strong>FROST KING</strong>
+              <strong id="boss-health-name">FROST KING</strong>
               <span><span id="boss-health-value">0</span> HP</span>
             </div>
-            <div class="boss-health-track" id="boss-health-track" role="progressbar" aria-label="Frost King health" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+            <div class="boss-health-track" id="boss-health-track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
               <span id="boss-health-progress"></span>
             </div>
           </section>
@@ -97,6 +97,9 @@
                 </button>
                 <button class="level-choice" type="button" data-level-select="4" aria-pressed="false" disabled>
                   <strong>LEVEL 4</strong><small>LOCKED</small>
+                </button>
+                <button class="level-choice" type="button" data-level-select="5" aria-pressed="false" disabled>
+                  <strong>LEVEL 5</strong><small>LOCKED</small>
                 </button>
               </div>
               <span class="level-lock-status" id="level-5-status">LEVEL 5 · LOCKED UNTIL LEVEL 4 IS COMPLETE</span>
@@ -162,12 +165,13 @@
           <span class="map-label"><span id="map-name">GREEN VALLEY · SECTOR 01</span></span>
         </footer>
       </section>
-      <p class="page-note">G0077 <span>—</span> PHASE 16: LEVEL 4 · FROZEN KINGDOM</p>
+      <p class="page-note">G0077 <span>—</span> PHASE 17: LEVEL 5 · VOLCANO KINGDOM</p>
     </main>
     <script src="level1.js"></script>
     <script src="level2.js"></script>
     <script src="level3.js"></script>
     <script src="level4.js"></script>
+    <script src="level5.js"></script>
     <script src="progression.js"></script>
     <script src="map.js"></script>
     <script src="enemy.js"></script>

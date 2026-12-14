@@ -31,8 +31,10 @@ const levelNameLabel = document.querySelector("#level-name");
 const levelNote = document.querySelector("#level-note");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteDescription = document.querySelector("#level-complete-description");
+const levelCompleteCard = document.querySelector(".level-complete-card");
 const level5Status = document.querySelector("#level-5-status");
 const bossHealthPanel = document.querySelector("#boss-health-panel");
+const bossHealthName = document.querySelector("#boss-health-name");
 const bossHealthValue = document.querySelector("#boss-health-value");
 const bossHealthTrack = document.querySelector("#boss-health-track");
 const bossHealthProgress = document.querySelector("#boss-health-progress");
@@ -67,12 +69,14 @@ const gameState = {
   lives: levelConfiguration.startingLives,
   escapedEnemies: 0,
   defeatedEnemies: 0,
+  finalBossDefeated: false,
   lastFrameTime: null
 };
 const rewardPulseTimers = new WeakMap();
 let enemySystem;
 let combatSystem;
 let waveSystem;
+let animationFrameId = null;
 const rewardSystem = window.TowerTacticsRewards.createRewardSystem({
   initialCoins: gameState.coins,
   onChange: handleRewardChange,
@@ -111,6 +115,7 @@ function updateLevelDisplay() {
   levelNote.textContent = `LEVEL ${gameState.level} · ${levelConfiguration.name.toUpperCase()} · ${levelConfiguration.difficulty.toUpperCase()}`;
   levelCompleteTitle.textContent = `LEVEL ${gameState.level} COMPLETED`;
   levelCompleteDescription.textContent = `${levelConfiguration.name.toUpperCase()} IS SECURE`;
+  levelCompleteCard.classList.remove("game-victory");
   replayLevelButton.textContent = `REPLAY LEVEL ${gameState.level}`;
   canvas.setAttribute("aria-label", `${levelConfiguration.name} battlefield with a winding road, tower placement zones, entrance, and base`);
   document.title = `G0077: Tower Tactics - Level ${gameState.level}: ${levelConfiguration.name}`;
@@ -130,9 +135,11 @@ function updateLevelSelection() {
       : unlocked ? "UNLOCKED · COMING SOON" : "LOCKED";
   });
 
-  level5Status.textContent = levelProgression.isUnlocked(5)
-    ? "LEVEL 5 UNLOCKED · COMING SOON"
-    : "LEVEL 5 · LOCKED UNTIL LEVEL 4 IS COMPLETE";
+  level5Status.textContent = levelProgression.isCompleted(5)
+    ? "ALL FIVE KINGDOMS SECURED · GAME VICTORY"
+    : levelProgression.isUnlocked(5)
+      ? "LEVEL 5 · FINAL KINGDOM"
+      : "LEVEL 5 · LOCKED UNTIL LEVEL 4 IS COMPLETE";
 }
 
 function updateCompletionActions() {
@@ -203,14 +210,18 @@ function createLevelSystems() {
   waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
     onWaveStarted(wave) {
       const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
+      const bossGroup = wave.groups.find((group) => group.type === "boss" || group.type === "volcanoBoss");
+      const bossName = levelConfiguration.bossName || "Boss";
       statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
       waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
       showRewardNotification({
-        title: wave.groups.some((group) => group.type === "boss")
-          ? "FINAL BOSS APPROACHING"
+        title: bossGroup
+          ? `${bossName.toUpperCase()} APPROACHING`
           : `WAVE ${wave.number} STARTED`,
-        message: wave.groups.some((group) => group.type === "boss")
-          ? "THE FROST KING HAS AWAKENED"
+        message: bossGroup
+          ? bossGroup.type === "volcanoBoss"
+            ? `THE ${bossName.toUpperCase()} HAS ERUPTED`
+            : `THE ${bossName.toUpperCase()} HAS AWAKENED`
           : `${enemyTotal} ENEMIES ENTERING THE FIELD`,
         type: "started"
       });
@@ -235,6 +246,18 @@ function createLevelSystems() {
       updateWaveDisplay();
     },
     onAllWavesCompleted(wave) {
+      if (gameState.level === TOTAL_LEVELS && !gameState.finalBossDefeated) {
+        showRewardNotification({
+          title: "THE VOLCANO KING ESCAPED",
+          message: "REPLAY THE FINAL LEVEL TO SAVE THE KINGDOM",
+          type: "warning"
+        });
+        statusLabel.textContent = "FINAL BOSS ESCAPED · THE KINGDOM REMAINS IN DANGER";
+        waveMessageLabel.textContent = "FINAL BOSS ESCAPED · REPLAY LEVEL 5";
+        updateWaveDisplay();
+        return;
+      }
+
       rewardSystem.awardWave(wave.number);
       showRewardNotification({
         title: `WAVE ${wave.number} COMPLETED`,
@@ -251,7 +274,20 @@ function createLevelSystems() {
         });
       }
       updateCompletionActions();
-      statusLabel.textContent = `LEVEL ${gameState.level} COMPLETED · ${levelConfiguration.name.toUpperCase()}`;
+      if (gameState.level === TOTAL_LEVELS) {
+        rewardSystem.awardGameVictory();
+        levelCompleteTitle.textContent = "GAME VICTORY!";
+        levelCompleteDescription.textContent = "VOLCANO KING DEFEATED · ALL FIVE KINGDOMS SECURED";
+        levelCompleteCard.classList.add("game-victory");
+        showRewardNotification({
+          title: "THE KINGDOMS ARE SAVED",
+          message: "YOU CONQUERED ALL FIVE LEVELS",
+          type: "level"
+        });
+      }
+      statusLabel.textContent = gameState.level === TOTAL_LEVELS
+        ? "GAME VICTORY · ALL FIVE KINGDOMS SECURED"
+        : `LEVEL ${gameState.level} COMPLETED · ${levelConfiguration.name.toUpperCase()}`;
       waveMessageLabel.textContent = "ALL WAVES CLEARED";
       updateWaveDisplay();
     }
@@ -305,6 +341,7 @@ function drawBattlefield() {
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   context.clearRect(0, 0, width, height);
   mapRenderer.draw(context);
+  mapRenderer.drawAnimation(context, performance.now() / 1000);
   enemySystem.draw(context);
   towerSystem.render(context);
   combatSystem.draw(context);
@@ -367,7 +404,7 @@ function drawPlacementPreview() {
 }
 
 function updateBattle(deltaSeconds) {
-  if (!gameState.started || gameState.paused) return;
+  if (!gameState.started || gameState.paused || gameState.finished) return;
   const scaledDelta = deltaSeconds * gameState.speed;
   towerSystem.update(scaledDelta);
 
@@ -389,7 +426,17 @@ function updateBattle(deltaSeconds) {
     combatSystem.projectileCount === 0 &&
     combatSystem.impactCount === 0
   ) {
-    statusLabel.textContent = `LEVEL ${gameState.level} COMPLETED · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
+    const gameVictory = gameState.level === TOTAL_LEVELS && gameState.finalBossDefeated;
+    if (gameState.level === TOTAL_LEVELS && !gameVictory) {
+      levelCompleteTitle.textContent = "THE VOLCANO KING ESCAPED";
+      levelCompleteDescription.textContent = "REPLAY LEVEL 5 TO SAVE THE KINGDOM";
+      levelCompleteCard.classList.remove("game-victory");
+      statusLabel.textContent = "FINAL BOSS ESCAPED · THE KINGDOM REMAINS IN DANGER";
+    } else {
+      statusLabel.textContent = gameVictory
+        ? "GAME VICTORY · ALL FIVE KINGDOMS SECURED"
+        : `LEVEL ${gameState.level} COMPLETED · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
+    }
     gameState.finished = true;
     pauseButton.disabled = true;
     levelCompleteScore.textContent = gameState.score.toLocaleString();
@@ -400,17 +447,29 @@ function updateBattle(deltaSeconds) {
 
 function updateBossHealthDisplay() {
   const boss = enemySystem.getBossStatus();
-  const visible = gameState.level === 4 && boss !== null;
+  const visible = (gameState.level === 4 || gameState.level === 5) && boss !== null;
   bossHealthPanel.classList.toggle("is-hidden", !visible);
+  bossHealthPanel.classList.toggle("boss-health-volcano", gameState.level === 5);
   if (!visible) return;
 
+  const bossName = levelConfiguration.bossName || "Boss";
   const currentHealth = Math.ceil(boss.health);
   const maximumHealth = Math.ceil(boss.maxHealth);
   const percentage = Math.max(0, Math.min(100, (boss.health / boss.maxHealth) * 100));
+  bossHealthName.textContent = bossName.toUpperCase();
   bossHealthValue.textContent = currentHealth.toLocaleString();
   bossHealthProgress.style.width = `${percentage}%`;
+  bossHealthTrack.setAttribute("aria-label", `${bossName} health`);
   bossHealthTrack.setAttribute("aria-valuemax", String(maximumHealth));
   bossHealthTrack.setAttribute("aria-valuenow", String(currentHealth));
+}
+
+function requestGameAnimationFrame() {
+  if (animationFrameId !== null) return;
+  animationFrameId = window.requestAnimationFrame((timestamp) => {
+    animationFrameId = null;
+    animate(timestamp);
+  });
 }
 
 function animate(timestamp) {
@@ -419,7 +478,12 @@ function animate(timestamp) {
   gameState.lastFrameTime = timestamp;
   updateBattle(deltaSeconds);
   drawBattlefield();
-  if (gameState.started && !gameState.finished) requestAnimationFrame(animate);
+  if (
+    (gameState.started && !gameState.finished) ||
+    mapRenderer.map.biome === "volcanic"
+  ) {
+    requestGameAnimationFrame();
+  }
 }
 
 function updateTowerSelection(selectedType) {
@@ -539,9 +603,12 @@ function handleEnemyDefeated(enemy) {
   const reward = rewardSystem.awardEnemy(enemy);
   if (!reward.awarded) return;
   gameState.defeatedEnemies += 1;
-  statusLabel.textContent = enemy.type === "boss"
-    ? `FROST KING DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`
-    : `${enemy.type.toUpperCase()} DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`;
+  if (enemy.type === "volcanoBoss") gameState.finalBossDefeated = true;
+  statusLabel.textContent = enemy.type === "volcanoBoss"
+    ? `VOLCANO KING DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`
+    : enemy.type === "boss"
+      ? `FROST KING DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`
+      : `${enemy.type.toUpperCase()} DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`;
 }
 
 function startGame() {
@@ -556,6 +623,7 @@ function startGame() {
   gameState.finished = false;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
+  gameState.finalBossDefeated = false;
   gameState.lastFrameTime = null;
   gameState.selectedTowerId = null;
   gameState.pointer = null;
@@ -572,7 +640,7 @@ function startGame() {
   waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
   statusLabel.textContent = "DEFENSES READY · START WAVE 1 WHEN PREPARED";
   updateWaveDisplay();
-  requestAnimationFrame(animate);
+  requestGameAnimationFrame();
 }
 
 function resetGame() {
@@ -584,6 +652,7 @@ function resetGame() {
   gameState.level = levelConfiguration.number;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
+  gameState.finalBossDefeated = false;
   gameState.lastFrameTime = null;
   gameState.selectedTowerId = null;
   gameState.pointer = null;
@@ -613,6 +682,7 @@ function resetGame() {
   updateLevelSelection();
   statusLabel.textContent = `${levelConfiguration.name.toUpperCase()} · AWAITING ORDERS`;
   drawBattlefield();
+  if (mapRenderer.map.biome === "volcanic") requestGameAnimationFrame();
 }
 
 function togglePause() {

@@ -145,6 +145,43 @@
         { x: 925, y: 430, radius: 31 },
         { x: 1120, y: 120, radius: 31 }
       ]
+    }),
+    volcanokingdom: Object.freeze({
+      id: "volcanokingdom",
+      name: "Volcano Kingdom",
+      biome: "volcanic",
+      baseLabel: "THRONE",
+      width: 1280,
+      height: 720,
+      roadWidth: 80,
+      turnRadius: 40,
+      route: [
+        { x: -24, y: 605 },
+        { x: 170, y: 605 },
+        { x: 170, y: 440 },
+        { x: 365, y: 440 },
+        { x: 365, y: 570 },
+        { x: 570, y: 570 },
+        { x: 570, y: 365 },
+        { x: 780, y: 365 },
+        { x: 780, y: 145 },
+        { x: 980, y: 145 },
+        { x: 980, y: 285 },
+        { x: 1180, y: 285 }
+      ],
+      base: { x: 1125, y: 285 },
+      entrance: { x: 48, y: 605 },
+      exit: { x: 1180, y: 285 },
+      zones: [
+        { x: 90, y: 500, radius: 31 },
+        { x: 270, y: 520, radius: 31 },
+        { x: 270, y: 320, radius: 31 },
+        { x: 460, y: 480, radius: 31 },
+        { x: 680, y: 470, radius: 31 },
+        { x: 680, y: 250, radius: 31 },
+        { x: 900, y: 390, radius: 31 },
+        { x: 1100, y: 110, radius: 31 }
+      ]
     })
   });
 
@@ -273,11 +310,21 @@
   }
 
   function createDecorations(map) {
-    const seed = map.biome === "desert" ? 1429 : map.biome === "frozen" ? 3889 : 771;
+    const seed = map.biome === "desert"
+      ? 1429
+      : map.biome === "frozen" ? 3889 : map.biome === "volcanic" ? 5021 : 771;
     const random = seededRandom(seed);
     const props = [];
     const tufts = [];
-    const groups = map.biome === "frozen"
+    const groups = map.biome === "volcanic"
+      ? [
+          { type: "lava-pool", count: 7, minimum: 28, maximum: 43, roadClearance: 23, zoneClearance: (size) => size * 1.15 },
+          { type: "volcano", count: 5, minimum: 34, maximum: 50, roadClearance: 24, zoneClearance: (size) => size * 1.55 },
+          { type: "burning-tree", count: 20, minimum: 19, maximum: 29, roadClearance: 17, zoneClearance: (size) => size * 1.7 },
+          { type: "lava-rock", count: 34, minimum: 8, maximum: 16, roadClearance: 9 },
+          { type: "ash-bush", count: 22, minimum: 8, maximum: 14, roadClearance: 10 }
+        ]
+      : map.biome === "frozen"
       ? [
           { type: "frozen-lake", count: 5, minimum: 32, maximum: 46, roadClearance: 24, zoneClearance: (size) => size * 1.2 },
           { type: "snow-tree", count: 28, minimum: 22, maximum: 34, roadClearance: 20, zoneClearance: (size) => size * 1.8 },
@@ -370,15 +417,16 @@
     const desert = map.biome === "desert";
     const forest = map.biome === "forest";
     const frozen = map.biome === "frozen";
+    const volcanic = map.biome === "volcanic";
     const gradient = context.createLinearGradient(0, 0, 0, map.height);
-    gradient.addColorStop(0, desert ? "#dfbc78" : forest ? "#294b36" : frozen ? "#e5f4f4" : "#729b5b");
-    gradient.addColorStop(1, desert ? "#b9854d" : forest ? "#142c27" : frozen ? "#a5c8d6" : "#557b4d");
+    gradient.addColorStop(0, desert ? "#dfbc78" : forest ? "#294b36" : frozen ? "#e5f4f4" : volcanic ? "#45323a" : "#729b5b");
+    gradient.addColorStop(1, desert ? "#b9854d" : forest ? "#142c27" : frozen ? "#a5c8d6" : volcanic ? "#211a21" : "#557b4d");
     context.fillStyle = gradient;
     context.fillRect(0, 0, map.width, map.height);
 
     context.fillStyle = desert
       ? "rgba(255, 237, 177, .13)"
-      : forest ? "rgba(171, 210, 145, .09)" : frozen ? "rgba(255, 255, 255, .42)" : "rgba(231, 236, 167, .07)";
+      : forest ? "rgba(171, 210, 145, .09)" : frozen ? "rgba(255, 255, 255, .42)" : volcanic ? "rgba(255, 126, 62, .14)" : "rgba(231, 236, 167, .07)";
     for (let x = 0; x < map.width; x += 48) {
       for (let y = 0; y < map.height; y += 48) {
         context.beginPath();
@@ -390,8 +438,8 @@
     context.save();
     context.strokeStyle = desert
       ? "rgba(126, 87, 47, .2)"
-      : forest ? "rgba(139, 179, 119, .23)" : frozen ? "rgba(94, 148, 174, .3)" : "rgba(40, 77, 47, .28)";
-    context.lineWidth = frozen ? 1.2 : 1.5;
+      : forest ? "rgba(139, 179, 119, .23)" : frozen ? "rgba(94, 148, 174, .3)" : volcanic ? "rgba(193, 81, 49, .24)" : "rgba(40, 77, 47, .28)";
+    context.lineWidth = frozen || volcanic ? 1.2 : 1.5;
     for (const tuft of decorations.tufts) {
       context.beginPath();
       context.moveTo(tuft.x, tuft.y);
@@ -690,15 +738,185 @@
     context.fillRect(prop.x + size * 0.59, prop.y - size * 0.29, size * 0.09, size * 0.19);
   }
 
+  function drawVolcano(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "rgba(12, 12, 17, .42)";
+    context.beginPath();
+    context.ellipse(prop.x + 5, prop.y + size * 0.5, size * 1.12, size * 0.4, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = prop.shade > 0.5 ? "#30272d" : "#3c2b30";
+    context.beginPath();
+    context.moveTo(prop.x - size, prop.y + size * 0.45);
+    context.lineTo(prop.x - size * 0.62, prop.y - size * 0.52);
+    context.lineTo(prop.x - size * 0.18, prop.y - size * 1.34);
+    context.lineTo(prop.x, prop.y - size * 1.16);
+    context.lineTo(prop.x + size * 0.26, prop.y - size * 1.62);
+    context.lineTo(prop.x + size * 0.62, prop.y - size * 0.52);
+    context.lineTo(prop.x + size, prop.y + size * 0.45);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#693a35";
+    context.lineWidth = Math.max(2, size * 0.08);
+    context.beginPath();
+    context.moveTo(prop.x - size * 0.2, prop.y - size * 0.1);
+    context.lineTo(prop.x - size * 0.42, prop.y + size * 0.28);
+    context.moveTo(prop.x + size * 0.36, prop.y - size * 0.28);
+    context.lineTo(prop.x + size * 0.2, prop.y + size * 0.3);
+    context.stroke();
+    context.fillStyle = "#ed552f";
+    context.beginPath();
+    context.ellipse(prop.x + size * 0.26, prop.y - size * 1.53, size * 0.25, size * 0.12, -0.15, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#ffb14d";
+    context.beginPath();
+    context.ellipse(prop.x + size * 0.26, prop.y - size * 1.56, size * 0.12, size * 0.06, -0.15, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  function drawBurningTree(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "rgba(13, 12, 16, .35)";
+    context.beginPath();
+    context.ellipse(prop.x + 3, prop.y + size * 0.57, size * 0.84, size * 0.32, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#38272a";
+    context.lineWidth = Math.max(3, size * 0.18);
+    context.beginPath();
+    context.moveTo(prop.x, prop.y + size * 0.55);
+    context.lineTo(prop.x + size * 0.04, prop.y - size * 0.45);
+    context.lineTo(prop.x - size * 0.5, prop.y - size * 0.88);
+    context.moveTo(prop.x, prop.y - size * 0.28);
+    context.lineTo(prop.x + size * 0.53, prop.y - size * 0.82);
+    context.stroke();
+    context.fillStyle = prop.shade > 0.5 ? "#5d302b" : "#71372b";
+    context.beginPath();
+    context.arc(prop.x - size * 0.43, prop.y - size * 0.94, size * 0.35, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.43, prop.y - size * 0.9, size * 0.33, 0, Math.PI * 2);
+    context.arc(prop.x, prop.y - size * 1.12, size * 0.4, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#ff7b32";
+    context.beginPath();
+    context.moveTo(prop.x - size * 0.55, prop.y - size * 0.88);
+    context.lineTo(prop.x - size * 0.35, prop.y - size * 1.28);
+    context.lineTo(prop.x - size * 0.1, prop.y - size * 0.9);
+    context.moveTo(prop.x + size * 0.12, prop.y - size * 1.02);
+    context.lineTo(prop.x + size * 0.39, prop.y - size * 1.43);
+    context.lineTo(prop.x + size * 0.62, prop.y - size * 0.92);
+    context.closePath();
+    context.fill();
+  }
+
+  function drawLavaRock(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "#29252b";
+    context.beginPath();
+    context.moveTo(prop.x - size, prop.y + size * 0.25);
+    context.lineTo(prop.x - size * 0.7, prop.y - size * 0.55);
+    context.lineTo(prop.x - size * 0.12, prop.y - size * 0.9);
+    context.lineTo(prop.x + size * 0.62, prop.y - size * 0.48);
+    context.lineTo(prop.x + size, prop.y + size * 0.3);
+    context.lineTo(prop.x + size * 0.32, prop.y + size * 0.58);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = prop.shade > 0.5 ? "#ff7538" : "#e45132";
+    context.lineWidth = Math.max(1, size * 0.08);
+    context.beginPath();
+    context.moveTo(prop.x - size * 0.42, prop.y - size * 0.36);
+    context.lineTo(prop.x - size * 0.12, prop.y + size * 0.08);
+    context.lineTo(prop.x + size * 0.34, prop.y - size * 0.22);
+    context.stroke();
+  }
+
+  function drawAshBush(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "#3b2a2b";
+    context.beginPath();
+    context.arc(prop.x - size * 0.4, prop.y, size * 0.48, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.18, prop.y - size * 0.14, size * 0.6, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.65, prop.y + size * 0.05, size * 0.4, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(255, 112, 46, .78)";
+    context.beginPath();
+    context.arc(prop.x - size * 0.22, prop.y - size * 0.08, size * 0.1, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.43, prop.y - size * 0.25, size * 0.08, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  function drawLavaPool(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "rgba(12, 11, 16, .52)";
+    context.beginPath();
+    context.ellipse(prop.x + 2, prop.y + size * 0.16, size * 1.22, size * 0.8, -0.08, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#7a352c";
+    context.beginPath();
+    context.ellipse(prop.x, prop.y, size * 1.18, size * 0.74, -0.08, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = prop.shade > 0.5 ? "#ee592f" : "#d94b2c";
+    context.beginPath();
+    context.ellipse(prop.x, prop.y, size, size * 0.58, -0.08, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#ff9b3d";
+    context.beginPath();
+    context.ellipse(prop.x - size * 0.08, prop.y - size * 0.08, size * 0.54, size * 0.25, -0.1, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  function drawVolcanicAnimation(context, decorations, elapsedSeconds) {
+    for (const pool of decorations.props) {
+      if (pool.type !== "lava-pool") continue;
+      const pulse = 0.45 + (Math.sin(elapsedSeconds * 2.8 + pool.shade * Math.PI * 2) + 1) * 0.2;
+      context.save();
+      context.globalAlpha = pulse;
+      context.shadowColor = "#ff6b25";
+      context.shadowBlur = 12;
+      context.strokeStyle = "#ffc05a";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.ellipse(pool.x, pool.y, pool.size * (0.66 + pulse * 0.05), pool.size * 0.34, -0.08, 0, Math.PI * 2);
+      context.stroke();
+      for (let index = 0; index < 2; index += 1) {
+        const phase = (elapsedSeconds * 0.22 + pool.shade + index * 0.5) % 1;
+        const x = pool.x + Math.sin(elapsedSeconds * 1.7 + index * 2) * pool.size * 0.38;
+        const y = pool.y + pool.size * 0.2 - phase * pool.size * 0.72;
+        context.globalAlpha = (1 - phase) * pulse;
+        context.fillStyle = index === 0 ? "#ffc05a" : "#ff6b32";
+        context.beginPath();
+        context.arc(x, y, 1.5 + (1 - phase) * 2.5, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.restore();
+    }
+
+    for (const volcano of decorations.props) {
+      if (volcano.type !== "volcano") continue;
+      const pulse = 0.35 + (Math.sin(elapsedSeconds * 2.1 + volcano.shade * 5) + 1) * 0.2;
+      context.save();
+      context.globalAlpha = pulse;
+      context.shadowColor = "#ff5b2b";
+      context.shadowBlur = 15;
+      context.fillStyle = "#ff8c35";
+      context.beginPath();
+      context.ellipse(volcano.x + volcano.size * 0.26, volcano.y - volcano.size * 1.54, volcano.size * 0.2, volcano.size * 0.08, -0.15, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
+  }
+
   function drawDecorations(context, decorations) {
     for (const prop of decorations.props) {
       if (prop.type === "tree") drawTree(context, prop);
+      else if (prop.type === "burning-tree") drawBurningTree(context, prop);
       else if (prop.type === "snow-tree") drawSnowTree(context, prop);
       else if (prop.type === "bush") drawBush(context, prop);
       else if (prop.type === "snow-bush") drawSnowBush(context, prop);
       else if (prop.type === "ice-rock") drawIceRock(context, prop);
       else if (prop.type === "frozen-lake") drawFrozenLake(context, prop);
       else if (prop.type === "castle") drawCastle(context, prop);
+      else if (prop.type === "volcano") drawVolcano(context, prop);
+      else if (prop.type === "lava-rock") drawLavaRock(context, prop);
+      else if (prop.type === "ash-bush") drawAshBush(context, prop);
+      else if (prop.type === "lava-pool") drawLavaPool(context, prop);
       else if (prop.type === "cactus") drawCactus(context, prop);
       else if (prop.type === "dry-bush") drawDryBush(context, prop);
       else if (prop.type === "ruin") drawRuin(context, prop);
@@ -711,22 +929,23 @@
     const desert = map.biome === "desert";
     const forest = map.biome === "forest";
     const frozen = map.biome === "frozen";
+    const volcanic = map.biome === "volcanic";
     context.lineCap = "round";
     context.lineJoin = "round";
     traceRoundedRoute(context, map);
     context.strokeStyle = desert
       ? "rgba(104, 72, 39, .32)"
-      : forest ? "rgba(7, 17, 15, .55)" : frozen ? "rgba(49, 91, 116, .35)" : "rgba(42, 52, 40, .28)";
+      : forest ? "rgba(7, 17, 15, .55)" : frozen ? "rgba(49, 91, 116, .35)" : volcanic ? "rgba(255, 75, 35, .3)" : "rgba(42, 52, 40, .28)";
     context.lineWidth = map.roadWidth + 13;
     context.stroke();
 
     traceRoundedRoute(context, map);
-    context.strokeStyle = desert ? "#967447" : forest ? "#615847" : frozen ? "#6d9eb2" : "#a78c61";
+    context.strokeStyle = desert ? "#967447" : forest ? "#615847" : frozen ? "#6d9eb2" : volcanic ? "#65403b" : "#a78c61";
     context.lineWidth = map.roadWidth;
     context.stroke();
 
     traceRoundedRoute(context, map);
-    context.strokeStyle = desert ? "#c9a56a" : forest ? "#918268" : frozen ? "#b9e0e8" : "#cfb37e";
+    context.strokeStyle = desert ? "#c9a56a" : forest ? "#918268" : frozen ? "#b9e0e8" : volcanic ? "#9a5c43" : "#cfb37e";
     context.lineWidth = map.roadWidth - 9;
     context.stroke();
 
@@ -734,7 +953,7 @@
     context.setLineDash([7, 13]);
     context.strokeStyle = desert
       ? "rgba(113, 79, 41, .32)"
-      : forest ? "rgba(204, 191, 157, .38)" : frozen ? "rgba(255, 255, 255, .76)" : "rgba(99, 78, 50, .29)";
+      : forest ? "rgba(204, 191, 157, .38)" : frozen ? "rgba(255, 255, 255, .76)" : volcanic ? "rgba(255, 131, 77, .45)" : "rgba(99, 78, 50, .29)";
     context.lineWidth = 2;
     context.stroke();
     context.setLineDash([]);
@@ -744,16 +963,17 @@
     const desert = map.biome === "desert";
     const forest = map.biome === "forest";
     const frozen = map.biome === "frozen";
+    const volcanic = map.biome === "volcanic";
     for (const zone of map.zones) {
       context.fillStyle = desert
         ? "rgba(120, 80, 39, .2)"
-        : forest ? "rgba(96, 155, 120, .16)" : frozen ? "rgba(66, 131, 157, .17)" : "rgba(36, 76, 47, .18)";
+        : forest ? "rgba(96, 155, 120, .16)" : frozen ? "rgba(66, 131, 157, .17)" : volcanic ? "rgba(171, 71, 48, .2)" : "rgba(36, 76, 47, .18)";
       context.beginPath();
       context.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
       context.fill();
       context.strokeStyle = desert
         ? "rgba(255, 227, 168, .8)"
-        : forest ? "rgba(168, 214, 174, .82)" : frozen ? "rgba(244, 255, 255, .88)" : "rgba(209, 232, 157, .76)";
+        : forest ? "rgba(168, 214, 174, .82)" : frozen ? "rgba(244, 255, 255, .88)" : volcanic ? "rgba(255, 180, 119, .88)" : "rgba(209, 232, 157, .76)";
       context.lineWidth = 2;
       context.setLineDash([3, 5]);
       context.stroke();
@@ -761,7 +981,7 @@
 
       context.strokeStyle = desert
         ? "rgba(255, 238, 198, .76)"
-        : forest ? "rgba(207, 228, 188, .74)" : frozen ? "rgba(230, 251, 255, .88)" : "rgba(227, 239, 191, .7)";
+        : forest ? "rgba(207, 228, 188, .74)" : frozen ? "rgba(230, 251, 255, .88)" : volcanic ? "rgba(255, 207, 151, .82)" : "rgba(227, 239, 191, .7)";
       context.lineWidth = 1.5;
       context.beginPath();
       context.moveTo(zone.x - 6, zone.y - 2);
@@ -769,7 +989,7 @@
       context.moveTo(zone.x, zone.y - 8);
       context.lineTo(zone.x, zone.y + 4);
       context.stroke();
-      context.fillStyle = desert ? "#fff0c8" : forest ? "#d0e7c2" : frozen ? "#e9fbff" : "#e3efbf";
+      context.fillStyle = desert ? "#fff0c8" : forest ? "#d0e7c2" : frozen ? "#e9fbff" : volcanic ? "#ffd0a0" : "#e3efbf";
       context.font = "700 7px Consolas, monospace";
       context.textAlign = "center";
       context.fillText("BUILD", zone.x, zone.y + 18);
@@ -781,6 +1001,38 @@
     const forest = map.biome === "forest";
     context.save();
     context.translate(map.base.x, map.base.y);
+    if (map.biome === "volcanic") {
+      context.fillStyle = "rgba(14, 11, 16, .55)";
+      context.beginPath();
+      context.ellipse(0, 25, 55, 33, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#30252a";
+      context.fillRect(-42, -24, 84, 55);
+      context.fillRect(-49, -38, 19, 69);
+      context.fillRect(30, -38, 19, 69);
+      context.fillStyle = "#ff6938";
+      context.fillRect(-45, -41, 12, 8);
+      context.fillRect(33, -41, 12, 8);
+      context.fillStyle = "#5b3435";
+      context.beginPath();
+      context.moveTo(-47, -24);
+      context.lineTo(0, -57);
+      context.lineTo(47, -24);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#f7933a";
+      context.fillRect(-8, 2, 16, 29);
+      context.fillStyle = "#ffba56";
+      context.fillRect(-30, -11, 10, 12);
+      context.fillRect(20, -11, 10, 12);
+      context.fillStyle = "#ffd7a0";
+      context.font = "700 12px Consolas, monospace";
+      context.textAlign = "center";
+      context.fillText(map.baseLabel, 0, 50);
+      context.restore();
+      return;
+    }
+
     if (map.biome === "frozen") {
       context.fillStyle = "rgba(57, 98, 119, .25)";
       context.beginPath();
@@ -848,11 +1100,12 @@
     const desert = map.biome === "desert";
     const forest = map.biome === "forest";
     const frozen = map.biome === "frozen";
+    const volcanic = map.biome === "volcanic";
     const entryLabelX = Math.max(14, Math.min(map.width - 86, map.entrance.x - 28));
     const entryLabelY = Math.max(14, map.entrance.y - map.roadWidth / 2 - 25);
     context.fillStyle = desert
       ? "rgba(77, 54, 34, .9)"
-      : forest ? "rgba(11, 26, 22, .92)" : frozen ? "rgba(35, 69, 87, .92)" : "rgba(28, 47, 36, .86)";
+      : forest ? "rgba(11, 26, 22, .92)" : frozen ? "rgba(35, 69, 87, .92)" : volcanic ? "rgba(42, 24, 27, .94)" : "rgba(28, 47, 36, .86)";
     context.fillRect(entryLabelX, entryLabelY, 72, 22);
     context.fillStyle = "#edc66e";
     context.fillRect(entryLabelX + 6, entryLabelY + 6, 3, 10);
@@ -861,7 +1114,7 @@
     context.textAlign = "left";
     context.fillText("ENTRY", entryLabelX + 15, entryLabelY + 15);
 
-    context.fillStyle = frozen ? "#a5e4f0" : "#e6be65";
+    context.fillStyle = frozen ? "#a5e4f0" : volcanic ? "#ff8241" : "#e6be65";
     context.beginPath();
     context.moveTo(map.entrance.x - 7, map.entrance.y - 5);
     context.lineTo(map.entrance.x + 5, map.entrance.y);
@@ -869,20 +1122,20 @@
     context.closePath();
     context.fill();
 
-    context.strokeStyle = frozen ? "rgba(224, 249, 255, .9)" : "rgba(231, 240, 197, .8)";
+    context.strokeStyle = frozen ? "rgba(224, 249, 255, .9)" : volcanic ? "rgba(255, 187, 113, .9)" : "rgba(231, 240, 197, .8)";
     context.lineWidth = 2;
     context.beginPath();
     context.moveTo(map.exit.x, map.exit.y - 31);
     context.lineTo(map.exit.x, map.exit.y - 5);
     context.stroke();
-    context.fillStyle = frozen ? "#8de5f2" : forest ? "#a4dbad" : "#83d1b3";
+    context.fillStyle = frozen ? "#8de5f2" : volcanic ? "#ff6337" : forest ? "#a4dbad" : "#83d1b3";
     context.beginPath();
     context.moveTo(map.exit.x, map.exit.y - 30);
     context.lineTo(map.exit.x + 16, map.exit.y - 24);
     context.lineTo(map.exit.x, map.exit.y - 18);
     context.closePath();
     context.fill();
-    context.fillStyle = frozen ? "#effbff" : "#f2e7c7";
+    context.fillStyle = frozen ? "#effbff" : volcanic ? "#ffd1a0" : "#f2e7c7";
     context.font = "700 9px Consolas, monospace";
     context.textAlign = "center";
     context.fillText("EXIT", map.exit.x, map.exit.y - 38);
@@ -892,15 +1145,16 @@
     const desert = map.biome === "desert";
     const forest = map.biome === "forest";
     const frozen = map.biome === "frozen";
+    const volcanic = map.biome === "volcanic";
     context.strokeStyle = desert
       ? "rgba(99, 68, 38, .58)"
-      : forest ? "rgba(9, 25, 21, .8)" : frozen ? "rgba(57, 105, 127, .64)" : "rgba(34, 57, 42, .55)";
+      : forest ? "rgba(9, 25, 21, .8)" : frozen ? "rgba(57, 105, 127, .64)" : volcanic ? "rgba(18, 12, 15, .9)" : "rgba(34, 57, 42, .55)";
     context.lineWidth = 2;
     context.strokeRect(13, 13, map.width - 26, map.height - 26);
 
     context.strokeStyle = desert
       ? "rgba(255, 227, 168, .7)"
-      : forest ? "rgba(168, 214, 174, .52)" : frozen ? "rgba(240, 253, 255, .75)" : "rgba(237, 232, 183, .6)";
+      : forest ? "rgba(168, 214, 174, .52)" : frozen ? "rgba(240, 253, 255, .75)" : volcanic ? "rgba(255, 128, 68, .68)" : "rgba(237, 232, 183, .6)";
     context.lineWidth = 1;
     for (let x = 18; x < map.width; x += 80) {
       context.beginPath();
@@ -935,6 +1189,11 @@
       path,
       draw(context) {
         context.drawImage(layer, 0, 0, map.width, map.height);
+    },
+    drawAnimation(context, elapsedSeconds) {
+      if (map.biome === "volcanic") {
+        drawVolcanicAnimation(context, decorations, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0);
+      }
       }
     });
   }
