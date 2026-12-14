@@ -96,17 +96,26 @@
       });
     }
 
-    function spawn(type) {
+    function spawn(type, modifiers) {
       const definition = enemyTypes[type];
       if (!definition) throw new RangeError(`Unknown enemy type: ${type}`);
+      const options = modifiers || {};
+      const healthMultiplier = options.healthMultiplier === undefined ? 1 : options.healthMultiplier;
+      const speedMultiplier = options.speedMultiplier === undefined ? 1 : options.speedMultiplier;
+      if (!Number.isFinite(healthMultiplier) || healthMultiplier <= 0) {
+        throw new RangeError("Enemy health multiplier must be a positive number.");
+      }
+      if (!Number.isFinite(speedMultiplier) || speedMultiplier <= 0) {
+        throw new RangeError("Enemy speed multiplier must be a positive number.");
+      }
 
       const enemy = {
         id: nextId,
         type,
-        distance: Math.min(20, path.length),
-        health: definition.health,
-        maxHealth: definition.health,
-        speed: definition.speed,
+        distance: Number.isFinite(path.spawnDistance) ? path.spawnDistance : Math.min(20, path.length),
+        health: definition.health * healthMultiplier,
+        maxHealth: definition.health * healthMultiplier,
+        speed: definition.speed * speedMultiplier,
         resistance: definition.resistance,
         reward: definition.reward,
         radius: definition.radius,

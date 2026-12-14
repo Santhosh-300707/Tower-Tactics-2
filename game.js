@@ -19,13 +19,17 @@ const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
 const livesLabel = document.querySelector("#lives");
+const waveLabel = document.querySelector("#wave");
+const waveMessageLabel = document.querySelector("#wave-message");
+const waveRemainingLabel = document.querySelector("#wave-remaining");
+const waveProgress = document.querySelector("#wave-progress");
+const waveProgressTrack = document.querySelector(".wave-progress-track");
+const waveButton = document.querySelector("#wave-button");
+const waveButtonLabel = document.querySelector("#wave-button-label");
 const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
 
-const enemyTypeOrder = ["basic", "fast", "basic", "heavy", "fast", "basic", "heavy", "basic"];
-const ENEMY_COUNT = enemyTypeOrder.length;
-const SPAWN_INTERVAL = 1.35;
 const gameState = {
   started: false,
   paused: false,
@@ -36,8 +40,6 @@ const gameState = {
   pointer: null,
   coins: 130,
   lives: 20,
-  enemiesToSpawn: 0,
-  spawnTimer: 0,
   escapedEnemies: 0,
   defeatedEnemies: 0,
   lastFrameTime: null
@@ -46,6 +48,61 @@ const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.pat
   onDefeated: handleEnemyDefeated
 });
 const combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
+const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
+  onWaveStarted(wave) {
+    const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
+    statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
+    waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
+    updateWaveDisplay();
+  },
+  onWaveCompleted(wave, nextWaveNumber) {
+    statusLabel.textContent = `WAVE ${wave.number} CLEARED · PREPARING WAVE ${nextWaveNumber}`;
+    waveMessageLabel.textContent = `WAVE ${wave.number} CLEARED · NEXT WAVE IN 5S`;
+    updateWaveDisplay();
+  },
+  onCountdown(seconds) {
+    const nextWaveNumber = waveSystem.getProgress(enemySystem.activeCount).nextWaveNumber;
+    waveMessageLabel.textContent = seconds > 0
+      ? `WAVE ${nextWaveNumber} STARTS IN ${seconds}S`
+      : `WAVE ${nextWaveNumber} STARTING`;
+    updateWaveDisplay();
+  },
+  onAllWavesCompleted(wave) {
+    statusLabel.textContent = `WAVE ${wave.number} CLEARED · ALL WAVES COMPLETE`;
+    waveMessageLabel.textContent = "ALL WAVES CLEARED";
+    updateWaveDisplay();
+  }
+});
+
+function updateWaveDisplay() {
+  const progress = waveSystem.getProgress(enemySystem.activeCount);
+  const progressValue = Math.min(progress.cleared, progress.total);
+  const waveText = `${progress.waveNumber} / ${progress.totalWaves}`;
+  const remainingText = `${progress.remaining} ${progress.remaining === 1 ? "ENEMY" : "ENEMIES"} REMAINING`;
+  const progressWidth = progress.total === 0 ? "0%" : `${(progressValue / progress.total) * 100}%`;
+  if (waveLabel.textContent !== waveText) waveLabel.textContent = waveText;
+  if (waveRemainingLabel.textContent !== remainingText) waveRemainingLabel.textContent = remainingText;
+  if (waveProgress.style.width !== progressWidth) waveProgress.style.width = progressWidth;
+
+  const progressMaximum = String(progress.total || 1);
+  const progressCurrent = String(progressValue);
+  if (waveProgressTrack.getAttribute("aria-valuemax") !== progressMaximum) {
+    waveProgressTrack.setAttribute("aria-valuemax", progressMaximum);
+  }
+  if (waveProgressTrack.getAttribute("aria-valuenow") !== progressCurrent) {
+    waveProgressTrack.setAttribute("aria-valuenow", progressCurrent);
+  }
+
+  const canStart = gameState.started && !gameState.paused && (progress.phase === "ready" || progress.phase === "countdown");
+  const shouldDisableWaveButton = !canStart;
+  if (waveButton.disabled !== shouldDisableWaveButton) waveButton.disabled = shouldDisableWaveButton;
+  let buttonText;
+  if (progress.phase === "countdown") buttonText = `START WAVE ${progress.nextWaveNumber}`;
+  else if (progress.phase === "spawning" || progress.phase === "active") buttonText = `WAVE ${progress.waveNumber} ACTIVE`;
+  else if (progress.phase === "complete") buttonText = "WAVES COMPLETE";
+  else buttonText = progress.waveNumber === 0 ? "START WAVE" : `START WAVE ${progress.waveNumber + 1}`;
+  if (waveButtonLabel.textContent !== buttonText) waveButtonLabel.textContent = buttonText;
+}
 
 function drawBattlefield() {
   const { width, height } = mapRenderer.map;
@@ -126,34 +183,24 @@ function updateBattle(deltaSeconds) {
   const scaledDelta = deltaSeconds * gameState.speed;
   towerSystem.update(scaledDelta);
 
-  if (gameState.enemiesToSpawn > 0) {
-    gameState.spawnTimer -= scaledDelta;
-    if (gameState.spawnTimer <= 0) {
-      const enemyIndex = ENEMY_COUNT - gameState.enemiesToSpawn;
-      const enemyType = enemyTypeOrder[enemyIndex];
-      enemySystem.spawn(enemyType);
-      gameState.enemiesToSpawn -= 1;
-      gameState.spawnTimer = SPAWN_INTERVAL;
-      statusLabel.textContent = `${enemyType.toUpperCase()} INBOUND · ${enemySystem.activeCount} ON ROAD`;
-    }
-  }
-
   const escapedThisUpdate = enemySystem.update(scaledDelta);
   gameState.escapedEnemies += escapedThisUpdate;
   combatSystem.update(scaledDelta);
+  waveSystem.update(scaledDelta, enemySystem.activeCount);
+  updateWaveDisplay();
   if (escapedThisUpdate > 0) {
     gameState.lives = Math.max(0, gameState.lives - escapedThisUpdate);
     livesLabel.textContent = String(gameState.lives);
     statusLabel.textContent = `${escapedThisUpdate} ${escapedThisUpdate === 1 ? "ENEMY" : "ENEMIES"} ESCAPED · ${gameState.lives} LIVES REMAINING`;
   }
   if (
-    gameState.enemiesToSpawn === 0 &&
+    waveSystem.phase === "complete" &&
     enemySystem.activeCount === 0 &&
     enemySystem.visualEffectCount === 0 &&
     combatSystem.projectileCount === 0 &&
     combatSystem.impactCount === 0
   ) {
-    statusLabel.textContent = `PATH CLEAR · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
+    statusLabel.textContent = `ALL WAVES CLEARED · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
     gameState.finished = true;
     pauseButton.disabled = true;
   }
@@ -291,11 +338,10 @@ function startGame() {
   if (gameState.started) return;
   enemySystem.clear();
   combatSystem.clear();
+  waveSystem.reset();
   gameState.started = true;
   gameState.paused = false;
   gameState.finished = false;
-  gameState.enemiesToSpawn = ENEMY_COUNT;
-  gameState.spawnTimer = 0.25;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
@@ -308,7 +354,9 @@ function startGame() {
   pauseButton.children[1].textContent = "PAUSE";
   gameStartButton.children[0].textContent = "↻";
   gameStartButton.children[1].textContent = "RESTART";
-  statusLabel.textContent = "FIELD ACTIVE · LEVEL 1 / 5";
+  waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
+  statusLabel.textContent = "DEFENSES READY · START WAVE 1 WHEN PREPARED";
+  updateWaveDisplay();
   requestAnimationFrame(animate);
 }
 
@@ -319,8 +367,6 @@ function resetGame() {
   gameState.speed = 1;
   gameState.coins = 130;
   gameState.lives = 20;
-  gameState.enemiesToSpawn = 0;
-  gameState.spawnTimer = 0;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
@@ -329,6 +375,7 @@ function resetGame() {
   enemySystem.clear();
   combatSystem.clear();
   towerSystem.clear();
+  waveSystem.reset();
   coinsLabel.textContent = String(gameState.coins);
   livesLabel.textContent = String(gameState.lives);
   gameStartButton.children[0].textContent = "▶";
@@ -341,6 +388,8 @@ function resetGame() {
   pauseOverlay.classList.add("is-hidden");
   introOverlay.classList.remove("is-hidden");
   updateTowerSelection("archer");
+  waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
+  updateWaveDisplay();
   statusLabel.textContent = "OUTPOST SECURE · AWAITING ORDERS";
   drawBattlefield();
 }
@@ -354,6 +403,7 @@ function togglePause() {
   statusLabel.textContent = gameState.paused
     ? "FIELD PAUSED · DEFENSES ON HOLD"
     : "FIELD ACTIVE · LEVEL 1 / 5";
+  updateWaveDisplay();
 }
 
 function toggleSpeed() {
@@ -370,6 +420,10 @@ gameStartButton.addEventListener("click", () => {
 });
 pauseButton.addEventListener("click", togglePause);
 speedButton.addEventListener("click", toggleSpeed);
+waveButton.addEventListener("click", () => {
+  if (!gameState.started || gameState.paused || gameState.finished) return;
+  if (waveSystem.startNextWave()) updateWaveDisplay();
+});
 towerButtons.forEach((button) => {
   button.addEventListener("click", () => updateTowerSelection(button.dataset.tower));
 });

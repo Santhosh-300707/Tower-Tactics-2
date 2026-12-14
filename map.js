@@ -117,6 +117,19 @@
       );
     }
 
+    let spawnDistance = 0;
+    let spawnDistanceFromEntrance = Infinity;
+    for (let index = 0; index < points.length; index += 1) {
+      const distanceFromEntrance = Math.hypot(
+        points[index].x - map.entrance.x,
+        points[index].y - map.entrance.y
+      );
+      if (distanceFromEntrance < spawnDistanceFromEntrance) {
+        spawnDistance = cumulativeLengths[index];
+        spawnDistanceFromEntrance = distanceFromEntrance;
+      }
+    }
+
     function sample(distance) {
       const clampedDistance = Math.max(0, Math.min(distance, cumulativeLengths[cumulativeLengths.length - 1]));
       let low = 1;
@@ -143,6 +156,7 @@
     return Object.freeze({
       points: Object.freeze(points),
       length: cumulativeLengths[cumulativeLengths.length - 1],
+      spawnDistance,
       sample
     });
   }

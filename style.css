@@ -87,6 +87,7 @@ button { font: inherit; }
 .coin-icon { color: #edc66e; font-size: 11px; }
 .lives-icon { color: #ee8173; font-size: 15px; }
 .level-icon { color: #9fd17d; font-size: 19px; }
+.wave-icon { color: #9fd17d; font-size: 19px; }
 
 .hud-value {
   font-family: Consolas, "Courier New", monospace;
@@ -135,6 +136,42 @@ canvas {
 }
 
 #battlefield { touch-action: none; }
+
+.wave-status {
+  display: grid;
+  gap: 8px;
+  padding: 11px 19px 12px;
+  border-top: 1px solid rgba(44, 58, 64, .75);
+  background: #19272d;
+}
+
+.wave-status-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #91a198;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9px;
+  letter-spacing: .8px;
+}
+
+.wave-status-labels strong { color: #acd58e; }
+.wave-progress-track {
+  overflow: hidden;
+  height: 5px;
+  border-radius: 5px;
+  background: #2b3b3d;
+}
+
+.wave-progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7daf6a, #c0dc8b);
+  transition: width .18s ease;
+}
 
 .intro-overlay {
   position: absolute;
@@ -354,6 +391,8 @@ h1 span { color: #9bd17a; }
 .start-control { border-color: #a4d580; background: #a4d580; color: #17241d; }
 .start-control:hover:not(:disabled) { border-color: #b7e493; background: #b7e493; color: #17241d; }
 .speed-control { min-width: 102px; }
+.wave-control:not(:disabled) { border-color: #617b58; color: #b7d99c; }
+.wave-control:not(:disabled):hover { background: #2a3c36; }
 
 .game-footer {
   display: flex;
@@ -402,8 +441,9 @@ h1 span { color: #9bd17a; }
   }
   .tower-preview { grid-row: auto; width: 34px; height: 34px; }
   .tower-name { font-size: 10px; white-space: nowrap; }
-  .action-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .action-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .action-button { min-height: 38px; padding: 0 6px; font-size: 9px; }
+  .wave-control:disabled > span:first-child { display: none; }
   .speed-control { min-width: 0; }
 }
 
@@ -412,10 +452,19 @@ h1 span { color: #9bd17a; }
   .topbar { flex-direction: column; align-items: stretch; gap: 11px; padding-bottom: 12px; }
   .brand { justify-content: center; }
   .hud { justify-content: center; gap: 5px; }
-  .hud-item { flex: 1; min-width: 0; padding: 6px; column-gap: 2px; }
-  .hud-value { font-size: 12px; }
-  .hud-label { font-size: 8px; }
+  .hud-item {
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: 15px minmax(0, 1fr);
+    padding: 6px;
+    column-gap: 2px;
+  }
+  .hud-value { font-size: 11px; white-space: nowrap; }
+  .hud-label { font-size: 7px; }
+  .hud-item .level-icon, .hud-item .wave-icon { font-size: 16px; }
   .game-footer { padding: 0 10px; font-size: 8px; }
+  .wave-status { padding: 9px 10px; }
+  .wave-status-labels { font-size: 8px; }
   .intro-card { width: min(390px, 88%); padding: 12px 12px 10px; }
   h1 { margin: 7px 0 5px; font-size: clamp(24px, 4vw, 34px); line-height: .86; }
   .intro-card p { margin: 7px 0 10px; font-size: 11px; }
