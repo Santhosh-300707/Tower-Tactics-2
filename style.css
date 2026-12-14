@@ -469,14 +469,33 @@ h1 span { color: #9bd17a; }
   display: grid;
   grid-column: 2;
   grid-row: 2;
-  gap: 3px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
   min-height: 27px;
   color: #c9d6cb;
   font-size: 10px;
 }
 
+.tower-info strong, .tower-info small { grid-column: 1; }
 .tower-info strong { color: #a9d68b; font-size: 10px; }
 .tower-info small { color: #8c9c93; font-size: 9px; }
+.tower-upgrade-button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid #667d56;
+  border-radius: 6px;
+  background: #2a3c36;
+  color: #d3e8b9;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+.tower-upgrade-button:hover:not(:disabled) { background: #364d3e; border-color: #9dc77c; }
+.tower-upgrade-button:disabled { cursor: not-allowed; opacity: .48; }
 
 .tower-button {
   display: grid;
@@ -576,6 +595,10 @@ h1 span { color: #9bd17a; }
   .panel-heading small { font-size: 9px; }
   .tower-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .tower-info { grid-column: auto; grid-row: auto; min-height: 0; text-align: center; }
+  .tower-info strong, .tower-info small { grid-column: 1 / 3; }
+  .tower-info strong { grid-row: 1; }
+  .tower-info small { grid-row: 2; }
+  .tower-upgrade-button { grid-column: 1 / 3; grid-row: 3; justify-self: center; min-height: 32px; }
   .tower-button {
     grid-template-columns: 1fr;
     grid-template-rows: 34px 15px 13px;

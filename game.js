@@ -5,6 +5,7 @@ const levelProgression = window.TowerTacticsProgression.createProgressionManager
 const canvas = document.querySelector("#battlefield");
 const context = canvas.getContext("2d");
 let mapRenderer = window.TowerTacticsMap.createRenderer(levelConfiguration.mapId);
+let environmentSystem = window.TowerTacticsEnvironment.createEnvironmentSystem(mapRenderer.map);
 const towerTypeDefinitions = window.TowerTacticsTowerData.types;
 const towerSystem = window.TowerTacticsTowers.createTowerSystem();
 let placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
@@ -52,6 +53,7 @@ const waveButton = document.querySelector("#wave-button");
 const waveButtonLabel = document.querySelector("#wave-button-label");
 const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
+const towerUpgradeButton = document.querySelector("#tower-upgrade-button");
 const towerButtons = document.querySelectorAll(".tower-button");
 const levelSelectButtons = document.querySelectorAll("[data-level-select]");
 
@@ -77,6 +79,7 @@ let enemySystem;
 let combatSystem;
 let waveSystem;
 let animationFrameId = null;
+let lastAmbientFrameTime = 0;
 const rewardSystem = window.TowerTacticsRewards.createRewardSystem({
   initialCoins: gameState.coins,
   onChange: handleRewardChange,
@@ -105,6 +108,30 @@ function handleRewardChange(balances, change) {
   if (change.coinDelta > 0) replayBalancePulse(coinsLabel, "coin-gain");
   else if (change.coinDelta < 0) replayBalancePulse(coinsLabel, "coin-spend");
   if (change.scoreDelta > 0) replayBalancePulse(scoreLabel, "score-gain");
+  const selectedTower = gameState.selectedTowerId
+    ? towerSystem.getTowers().find((tower) => tower.id === gameState.selectedTowerId)
+    : null;
+  updateUpgradeButton(selectedTower);
+}
+
+function updateUpgradeButton(tower) {
+  const isSelected = tower && tower.id === gameState.selectedTowerId;
+  const quote = isSelected ? towerSystem.getUpgradeQuote(tower.id) : null;
+  if (!quote) {
+    towerUpgradeButton.textContent = isSelected
+      ? "MAX LEVEL"
+      : "UPGRADE · SELECT A TOWER";
+    towerUpgradeButton.setAttribute("aria-label", towerUpgradeButton.textContent);
+    towerUpgradeButton.disabled = true;
+    return;
+  }
+
+  towerUpgradeButton.textContent = `UPGRADE · ${quote.cost}`;
+  towerUpgradeButton.setAttribute(
+    "aria-label",
+    `Upgrade ${tower.name} to level ${quote.nextLevel} for ${quote.cost} coins`
+  );
+  towerUpgradeButton.disabled = gameState.coins < quote.cost || gameState.finished;
 }
 
 function updateLevelDisplay() {
@@ -169,6 +196,7 @@ function selectLevel(levelNumber) {
 
   levelConfiguration = configuration;
   mapRenderer = window.TowerTacticsMap.createRenderer(levelConfiguration.mapId);
+  environmentSystem = window.TowerTacticsEnvironment.createEnvironmentSystem(mapRenderer.map);
   placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
     mapRenderer.map,
     mapRenderer.path,
@@ -342,6 +370,7 @@ function drawBattlefield() {
   context.clearRect(0, 0, width, height);
   mapRenderer.draw(context);
   mapRenderer.drawAnimation(context, performance.now() / 1000);
+  environmentSystem.draw(context);
   enemySystem.draw(context);
   towerSystem.render(context);
   combatSystem.draw(context);
@@ -438,6 +467,7 @@ function updateBattle(deltaSeconds) {
         : `LEVEL ${gameState.level} COMPLETED · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
     }
     gameState.finished = true;
+    towerUpgradeButton.disabled = true;
     pauseButton.disabled = true;
     levelCompleteScore.textContent = gameState.score.toLocaleString();
     levelCompleteCoins.textContent = gameState.coins.toLocaleString();
@@ -473,14 +503,22 @@ function requestGameAnimationFrame() {
 }
 
 function animate(timestamp) {
+  const gameIsActive = gameState.started && !gameState.paused && !gameState.finished;
+  if (!gameIsActive && timestamp - lastAmbientFrameTime < 1000 / 30) {
+    requestGameAnimationFrame();
+    return;
+  }
+  if (!gameIsActive) lastAmbientFrameTime = timestamp;
+
   const elapsed = gameState.lastFrameTime === null ? 0 : (timestamp - gameState.lastFrameTime) / 1000;
   const deltaSeconds = Math.min(Math.max(elapsed, 0), 0.05);
   gameState.lastFrameTime = timestamp;
+  environmentSystem.update(deltaSeconds);
   updateBattle(deltaSeconds);
   drawBattlefield();
   if (
     (gameState.started && !gameState.finished) ||
-    mapRenderer.map.biome === "volcanic"
+    environmentSystem.particleCount > 0
   ) {
     requestGameAnimationFrame();
   }
@@ -506,6 +544,7 @@ function updateTowerInfo(tower) {
   towerInfoName.textContent = tower.name;
   towerInfoStats.textContent =
     `Damage ${tower.damage} · Range ${tower.attackRange} · Attack ${tower.attackSpeed}/s · Level ${tower.upgradeLevel || 1}`;
+  updateUpgradeButton(tower);
 }
 
 function setSelectedTowerId(towerId) {
@@ -521,6 +560,7 @@ function setSelectedTowerId(towerId) {
     });
     towerInfoName.textContent = "No tower selected";
     towerInfoStats.textContent = "Choose a tower to view its stats.";
+    updateUpgradeButton(null);
     statusLabel.textContent = "TOWER DESELECTED · SELECT A TOWER TO BUILD";
   } else {
     gameState.selectedTowerId = tower.id;
@@ -532,6 +572,34 @@ function setSelectedTowerId(towerId) {
     updateTowerInfo(tower);
     statusLabel.textContent = `${tower.name.toUpperCase()} SELECTED · LV ${tower.upgradeLevel}`;
   }
+  drawBattlefield();
+}
+
+function upgradeSelectedTower() {
+  if (!gameState.selectedTowerId) {
+    showGameWarning("SELECT A BUILT TOWER BEFORE UPGRADING");
+    return;
+  }
+
+  const quote = towerSystem.getUpgradeQuote(gameState.selectedTowerId);
+  if (!quote) {
+    showGameWarning("THIS TOWER IS ALREADY AT MAX LEVEL");
+    return;
+  }
+  if (gameState.coins < quote.cost) {
+    showGameWarning(`UPGRADE REQUIRES ${quote.cost} COINS`);
+    return;
+  }
+
+  const upgradedTower = towerSystem.upgrade(gameState.selectedTowerId);
+  if (!upgradedTower) {
+    throw new Error("The selected tower could not be upgraded.");
+  }
+  if (!rewardSystem.spendCoins(quote.cost, "tower-upgrade")) {
+    throw new Error("A tower upgrade completed without enough coins to pay for it.");
+  }
+  updateTowerInfo(upgradedTower);
+  statusLabel.textContent = `${upgradedTower.name.toUpperCase()} UPGRADED · LEVEL ${upgradedTower.upgradeLevel}`;
   drawBattlefield();
 }
 
@@ -722,6 +790,7 @@ waveButton.addEventListener("click", () => {
 towerButtons.forEach((button) => {
   button.addEventListener("click", () => updateTowerSelection(button.dataset.tower));
 });
+towerUpgradeButton.addEventListener("click", upgradeSelectedTower);
 levelSelectButtons.forEach((button) => {
   button.addEventListener("click", () => selectLevel(Number(button.dataset.levelSelect)));
 });
@@ -745,3 +814,4 @@ coinsLabel.textContent = String(gameState.coins);
 scoreLabel.textContent = String(gameState.score);
 livesLabel.textContent = String(gameState.lives);
 drawBattlefield();
+requestGameAnimationFrame();

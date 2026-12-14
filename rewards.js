@@ -78,13 +78,21 @@
       return grant(0, amount, reason || "score-earned");
     }
 
-    function spendCoins(amount) {
+    function spendCoins(amount, reason) {
       if (!Number.isFinite(amount) || amount <= 0) {
         throw new RangeError("Coins to spend must be a positive number.");
       }
+      if (reason !== undefined && typeof reason !== "string") {
+        throw new TypeError("Coin spending reasons must be text.");
+      }
       if (coins < amount) return false;
-      grant(-amount, 0, "tower-purchase");
-      notify("TOWER PURCHASED", `−${amount} COINS`, "spent");
+      const transactionReason = reason || "tower-purchase";
+      grant(-amount, 0, transactionReason);
+      notify(
+        transactionReason === "tower-upgrade" ? "TOWER UPGRADED" : "TOWER PURCHASED",
+        `−${amount} COINS`,
+        "spent"
+      );
       return true;
     }
 

@@ -189,6 +189,29 @@
       }));
     }
 
+    function getUpgradeQuote(towerId) {
+      const tower = towers.find((item) => item.id === towerId);
+      if (!tower) return null;
+      const definition = towerTypes[tower.type];
+      const cost = definition.upgradeCosts[tower.upgradeLevel - 1];
+      if (cost === undefined) return null;
+      return Object.freeze({ towerId, cost, nextLevel: tower.upgradeLevel + 1 });
+    }
+
+    function upgrade(towerId) {
+      const tower = towers.find((item) => item.id === towerId);
+      const quote = getUpgradeQuote(towerId);
+      if (!tower || !quote) return null;
+
+      const definition = towerTypes[tower.type];
+      tower.upgradeLevel = quote.nextLevel;
+      tower.damage = Math.round(definition.damage * (1 + (tower.upgradeLevel - 1) * 0.2));
+      tower.attackRange = definition.attackRange + (tower.upgradeLevel - 1) * 5;
+      tower.attackSpeed = Number((definition.attackSpeed * (1 + (tower.upgradeLevel - 1) * 0.1)).toFixed(2));
+      tower.projectileSpeed = definition.projectileSpeed * (1 + (tower.upgradeLevel - 1) * 0.08);
+      return Object.freeze({ ...tower, position: { ...tower.position }, cost: quote.cost });
+    }
+
     function update(deltaSeconds) {
       if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
         throw new RangeError("Tower update time must be a non-negative number.");
@@ -229,7 +252,17 @@
       towers.length = 0;
     }
 
-    return Object.freeze({ create, getTowers, update, triggerAttack, render, renderPreview, clear });
+    return Object.freeze({
+      create,
+      getTowers,
+      getUpgradeQuote,
+      upgrade,
+      update,
+      triggerAttack,
+      render,
+      renderPreview,
+      clear
+    });
   }
 
   global.TowerTacticsTowers = Object.freeze({ createTowerSystem });
