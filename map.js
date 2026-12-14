@@ -60,6 +60,93 @@
     return closest;
   }
 
+  function createRouteGeometry(map) {
+    const points = [{ x: map.route[0].x, y: map.route[0].y }];
+
+    function appendLine(end) {
+      const start = points[points.length - 1];
+      const length = Math.hypot(end.x - start.x, end.y - start.y);
+      const steps = Math.max(1, Math.ceil(length / 8));
+      for (let step = 1; step <= steps; step += 1) {
+        const progress = step / steps;
+        points.push({
+          x: start.x + (end.x - start.x) * progress,
+          y: start.y + (end.y - start.y) * progress
+        });
+      }
+    }
+
+    for (let index = 1; index < map.route.length - 1; index += 1) {
+      const before = map.route[index - 1];
+      const corner = map.route[index];
+      const after = map.route[index + 1];
+      const incomingX = corner.x - before.x;
+      const incomingY = corner.y - before.y;
+      const outgoingX = after.x - corner.x;
+      const outgoingY = after.y - corner.y;
+      const incomingLength = Math.hypot(incomingX, incomingY);
+      const outgoingLength = Math.hypot(outgoingX, outgoingY);
+      const radius = Math.min(map.turnRadius, incomingLength / 2, outgoingLength / 2);
+      const entry = {
+        x: corner.x - (incomingX / incomingLength) * radius,
+        y: corner.y - (incomingY / incomingLength) * radius
+      };
+      const exit = {
+        x: corner.x + (outgoingX / outgoingLength) * radius,
+        y: corner.y + (outgoingY / outgoingLength) * radius
+      };
+      appendLine(entry);
+
+      const curveStart = points[points.length - 1];
+      const steps = Math.max(8, Math.ceil((radius * Math.PI) / 6));
+      for (let step = 1; step <= steps; step += 1) {
+        const progress = step / steps;
+        const inverse = 1 - progress;
+        points.push({
+          x: inverse * inverse * curveStart.x + 2 * inverse * progress * corner.x + progress * progress * exit.x,
+          y: inverse * inverse * curveStart.y + 2 * inverse * progress * corner.y + progress * progress * exit.y
+        });
+      }
+    }
+    appendLine(map.route[map.route.length - 1]);
+
+    const cumulativeLengths = [0];
+    for (let index = 1; index < points.length; index += 1) {
+      cumulativeLengths.push(
+        cumulativeLengths[index - 1] + Math.hypot(points[index].x - points[index - 1].x, points[index].y - points[index - 1].y)
+      );
+    }
+
+    function sample(distance) {
+      const clampedDistance = Math.max(0, Math.min(distance, cumulativeLengths[cumulativeLengths.length - 1]));
+      let low = 1;
+      let high = cumulativeLengths.length - 1;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (cumulativeLengths[middle] < clampedDistance) low = middle + 1;
+        else high = middle;
+      }
+
+      const start = points[low - 1];
+      const end = points[low];
+      const segmentLength = cumulativeLengths[low] - cumulativeLengths[low - 1];
+      const progress = segmentLength === 0 ? 0 : (clampedDistance - cumulativeLengths[low - 1]) / segmentLength;
+      const deltaX = end.x - start.x;
+      const deltaY = end.y - start.y;
+      return {
+        x: start.x + deltaX * progress,
+        y: start.y + deltaY * progress,
+        angle: Math.atan2(deltaY, deltaX)
+      };
+    }
+
+    return Object.freeze({
+      points: Object.freeze(points),
+      length: cumulativeLengths[cumulativeLengths.length - 1],
+      sample
+    });
+  }
+
   function createDecorations(map) {
     const random = seededRandom(771);
     const props = [];
@@ -370,21 +457,29 @@
     }
   }
 
-  function createRenderer(context, mapId) {
+  function createRenderer(mapId) {
     const map = maps[mapId];
     if (!map) throw new RangeError(`Unknown battlefield map: ${mapId}`);
     const decorations = createDecorations(map);
+    const path = createRouteGeometry(map);
+    const layer = document.createElement("canvas");
+    layer.width = map.width;
+    layer.height = map.height;
+    const layerContext = layer.getContext("2d");
+    if (!layerContext) throw new Error("Could not create the battlefield map canvas.");
+    drawTerrain(layerContext, map, decorations);
+    drawDecorations(layerContext, decorations);
+    drawRoad(layerContext, map);
+    drawPlacementZones(layerContext, map);
+    drawBase(layerContext, map.base);
+    drawMarkers(layerContext, map);
+    drawBoundary(layerContext, map);
 
     return Object.freeze({
       map,
-      draw() {
-        drawTerrain(context, map, decorations);
-        drawDecorations(context, decorations);
-        drawRoad(context, map);
-        drawPlacementZones(context, map);
-        drawBase(context, map.base);
-        drawMarkers(context, map);
-        drawBoundary(context, map);
+      path,
+      draw(context) {
+        context.drawImage(layer, 0, 0, map.width, map.height);
       }
     });
   }
