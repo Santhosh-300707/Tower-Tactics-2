@@ -43,6 +43,7 @@ const gameState = {
 const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path, {
   onDefeated: handleEnemyDefeated
 });
+const combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
 
 function drawBattlefield() {
   const { width, height } = mapRenderer.map;
@@ -59,6 +60,7 @@ function drawBattlefield() {
   mapRenderer.draw(context);
   enemySystem.draw(context);
   towerSystem.render(context);
+  combatSystem.draw(context);
   drawSelectedTower();
   drawPlacementPreview();
 }
@@ -135,7 +137,13 @@ function updateBattle(deltaSeconds) {
   }
 
   gameState.escapedEnemies += enemySystem.update(scaledDelta);
-  if (gameState.enemiesToSpawn === 0 && enemySystem.activeCount === 0) {
+  combatSystem.update(scaledDelta);
+  if (
+    gameState.enemiesToSpawn === 0 &&
+    enemySystem.activeCount === 0 &&
+    combatSystem.projectileCount === 0 &&
+    combatSystem.impactCount === 0
+  ) {
     statusLabel.textContent = `PATH CLEAR · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
     gameState.finished = true;
     pauseButton.disabled = true;
@@ -273,6 +281,7 @@ function handleEnemyDefeated(enemy) {
 function startGame() {
   if (gameState.started) return;
   enemySystem.clear();
+  combatSystem.clear();
   gameState.started = true;
   gameState.paused = false;
   gameState.finished = false;
@@ -308,6 +317,7 @@ function resetGame() {
   gameState.selectedTowerId = null;
   gameState.pointer = null;
   enemySystem.clear();
+  combatSystem.clear();
   towerSystem.clear();
   coinsLabel.textContent = String(gameState.coins);
   gameStartButton.children[0].textContent = "▶";

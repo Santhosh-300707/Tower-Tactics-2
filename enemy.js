@@ -280,6 +280,7 @@
           health: enemy.health,
           maxHealth: enemy.maxHealth,
           speed: enemy.speed,
+          radius: enemy.radius,
           resistance: enemy.resistance,
           reward: enemy.reward
         };
