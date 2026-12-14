@@ -1,10 +1,13 @@
-const levelConfiguration = window.TowerTacticsLevels.levels[0];
+let levelConfiguration = window.TowerTacticsLevels.levels[0];
+const TOTAL_LEVELS = window.TowerTacticsLevels.totalLevels;
+const levels = window.TowerTacticsLevels.levels;
+const levelProgression = window.TowerTacticsProgression.createProgressionManager(TOTAL_LEVELS);
 const canvas = document.querySelector("#battlefield");
 const context = canvas.getContext("2d");
-const mapRenderer = window.TowerTacticsMap.createRenderer(levelConfiguration.mapId);
+let mapRenderer = window.TowerTacticsMap.createRenderer(levelConfiguration.mapId);
 const towerTypeDefinitions = window.TowerTacticsTowerData.types;
 const towerSystem = window.TowerTacticsTowers.createTowerSystem();
-const placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
+let placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
   mapRenderer.map,
   mapRenderer.path,
   towerSystem,
@@ -12,23 +15,28 @@ const placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
 );
 const introOverlay = document.querySelector("#intro-overlay");
 const pauseOverlay = document.querySelector("#pause-overlay");
+const levelCompleteOverlay = document.querySelector("#level-complete-overlay");
 const startButton = document.querySelector("#start-button");
 const gameStartButton = document.querySelector("#game-start-button");
 const pauseButton = document.querySelector("#pause-button");
 const speedButton = document.querySelector("#speed-button");
+const nextLevelButton = document.querySelector("#next-level-button");
+const replayLevelButton = document.querySelector("#replay-level-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
 const scoreLabel = document.querySelector("#score");
 const levelLabel = document.querySelector("#level");
 const levelNameLabel = document.querySelector("#level-name");
+const levelNote = document.querySelector("#level-note");
+const levelCompleteTitle = document.querySelector("#level-complete-title");
+const levelCompleteDescription = document.querySelector("#level-complete-description");
+const level3Status = document.querySelector("#level-3-status");
 const livesLabel = document.querySelector("#lives");
 const rewardNotifications = document.querySelector("#reward-notifications");
 const mapNameLabel = document.querySelector("#map-name");
-const levelCompleteOverlay = document.querySelector("#level-complete-overlay");
 const levelCompleteScore = document.querySelector("#level-complete-score");
 const levelCompleteCoins = document.querySelector("#level-complete-coins");
-const replayLevelButton = document.querySelector("#replay-level-button");
 const waveLabel = document.querySelector("#wave");
 const waveMessageLabel = document.querySelector("#wave-message");
 const waveRemainingLabel = document.querySelector("#wave-remaining");
@@ -39,8 +47,7 @@ const waveButtonLabel = document.querySelector("#wave-button-label");
 const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
-const CURRENT_LEVEL = levelConfiguration.number;
-const TOTAL_LEVELS = 5;
+const levelSelectButtons = document.querySelectorAll("[data-level-select]");
 
 const gameState = {
   started: false,
@@ -52,65 +59,21 @@ const gameState = {
   pointer: null,
   coins: levelConfiguration.startingCoins,
   score: 0,
-  level: CURRENT_LEVEL,
+  level: levelConfiguration.number,
   lives: levelConfiguration.startingLives,
   escapedEnemies: 0,
   defeatedEnemies: 0,
   lastFrameTime: null
 };
 const rewardPulseTimers = new WeakMap();
-const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path, {
-  onDefeated: handleEnemyDefeated
-});
-const combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
+let enemySystem;
+let combatSystem;
+let waveSystem;
 const rewardSystem = window.TowerTacticsRewards.createRewardSystem({
   initialCoins: gameState.coins,
   onChange: handleRewardChange,
   onNotification: showRewardNotification
 });
-const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
-  onWaveStarted(wave) {
-    const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
-    statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
-    waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
-    showRewardNotification({
-      title: `WAVE ${wave.number} STARTED`,
-      message: `${enemyTotal} ENEMIES ENTERING THE FIELD`,
-      type: "started"
-    });
-    updateWaveDisplay();
-  },
-  onWaveCompleted(wave, nextWaveNumber) {
-    rewardSystem.awardWave(wave.number);
-    showRewardNotification({
-      title: `WAVE ${wave.number} COMPLETED`,
-      message: `WAVE ${nextWaveNumber} STARTS IN 5 SECONDS`,
-      type: "wave"
-    });
-    statusLabel.textContent = `WAVE ${wave.number} CLEARED · PREPARING WAVE ${nextWaveNumber}`;
-    waveMessageLabel.textContent = `WAVE ${wave.number} CLEARED · NEXT WAVE IN 5S`;
-    updateWaveDisplay();
-  },
-  onCountdown(seconds) {
-    const nextWaveNumber = waveSystem.getProgress(enemySystem.activeCount).nextWaveNumber;
-    waveMessageLabel.textContent = seconds > 0
-      ? `WAVE ${nextWaveNumber} STARTS IN ${seconds}S`
-      : `WAVE ${nextWaveNumber} STARTING`;
-    updateWaveDisplay();
-  },
-  onAllWavesCompleted(wave) {
-    rewardSystem.awardWave(wave.number);
-    showRewardNotification({
-      title: `WAVE ${wave.number} COMPLETED`,
-      message: "ALL WAVES CLEARED",
-      type: "wave"
-    });
-    rewardSystem.awardLevel(gameState.level);
-    statusLabel.textContent = `LEVEL ${gameState.level} COMPLETED · ${levelConfiguration.name.toUpperCase()}`;
-    waveMessageLabel.textContent = "ALL WAVES CLEARED";
-    updateWaveDisplay();
-  }
-}, levelConfiguration.waves);
 
 function replayBalancePulse(element, className) {
   const classes = ["coin-gain", "coin-spend", "score-gain"];
@@ -141,6 +104,70 @@ function updateLevelDisplay() {
   if (levelLabel.textContent !== label) levelLabel.textContent = label;
   levelNameLabel.textContent = levelConfiguration.name.toUpperCase();
   mapNameLabel.textContent = `${mapRenderer.map.name.toUpperCase()} · SECTOR 01`;
+  levelNote.textContent = `LEVEL ${gameState.level} · ${levelConfiguration.name.toUpperCase()} · ${levelConfiguration.difficulty.toUpperCase()}`;
+  levelCompleteTitle.textContent = `LEVEL ${gameState.level} COMPLETED`;
+  levelCompleteDescription.textContent = `${levelConfiguration.name.toUpperCase()} IS SECURE`;
+  replayLevelButton.textContent = `REPLAY LEVEL ${gameState.level}`;
+  canvas.setAttribute("aria-label", `${levelConfiguration.name} battlefield with a winding road, tower placement zones, entrance, and base`);
+  document.title = `G0077: Tower Tactics - Level ${gameState.level}: ${levelConfiguration.name}`;
+}
+
+function updateLevelSelection() {
+  levelSelectButtons.forEach((button) => {
+    const levelNumber = Number(button.dataset.levelSelect);
+    const configuration = levels.find((level) => level.number === levelNumber);
+    const unlocked = levelProgression.isUnlocked(levelNumber);
+    button.disabled = !configuration || !unlocked;
+    button.classList.toggle("selected", gameState.level === levelNumber);
+    button.setAttribute("aria-pressed", String(gameState.level === levelNumber));
+    button.querySelector("strong").textContent = `LEVEL ${levelNumber}`;
+    button.querySelector("small").textContent = configuration
+      ? `${configuration.name.toUpperCase()} · ${configuration.difficulty.toUpperCase()}`
+      : unlocked ? "UNLOCKED · COMING SOON" : "LOCKED";
+  });
+
+  level3Status.textContent = levelProgression.isUnlocked(3)
+    ? "LEVEL 3 UNLOCKED · COMING SOON"
+    : "LEVEL 3 · LOCKED UNTIL LEVEL 2 IS COMPLETE";
+}
+
+function updateCompletionActions() {
+  const nextLevelNumber = gameState.level + 1;
+  const nextLevelConfiguration = levels.find((level) => level.number === nextLevelNumber);
+  const unlocked = levelProgression.isUnlocked(nextLevelNumber);
+  nextLevelButton.hidden = !unlocked;
+  nextLevelButton.disabled = !unlocked || !nextLevelConfiguration;
+  nextLevelButton.textContent = nextLevelConfiguration
+    ? `PLAY LEVEL ${nextLevelNumber}`
+    : `LEVEL ${nextLevelNumber} UNLOCKED · COMING SOON`;
+  replayLevelButton.textContent = `REPLAY LEVEL ${gameState.level}`;
+  updateLevelSelection();
+}
+
+function selectLevel(levelNumber) {
+  if (!levelProgression.isUnlocked(levelNumber)) {
+    showGameWarning(`LEVEL ${levelNumber} IS LOCKED`);
+    return;
+  }
+
+  const configuration = levels.find((level) => level.number === levelNumber);
+  if (!configuration) {
+    showGameWarning(`LEVEL ${levelNumber} IS NOT AVAILABLE YET`);
+    return;
+  }
+
+  levelConfiguration = configuration;
+  mapRenderer = window.TowerTacticsMap.createRenderer(levelConfiguration.mapId);
+  placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
+    mapRenderer.map,
+    mapRenderer.path,
+    towerSystem,
+    towerTypeDefinitions
+  );
+  gameState.level = levelConfiguration.number;
+  createLevelSystems();
+  updateLevelDisplay();
+  resetGame();
 }
 
 function showRewardNotification(notification) {
@@ -162,6 +189,65 @@ function showRewardNotification(notification) {
 function showGameWarning(message) {
   statusLabel.textContent = message;
   showRewardNotification({ title: "WARNING", message, type: "warning" });
+}
+
+function createLevelSystems() {
+  enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path, {
+    onDefeated: handleEnemyDefeated
+  });
+  combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
+  waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
+    onWaveStarted(wave) {
+      const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
+      statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
+      waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
+      showRewardNotification({
+        title: `WAVE ${wave.number} STARTED`,
+        message: `${enemyTotal} ENEMIES ENTERING THE FIELD`,
+        type: "started"
+      });
+      updateWaveDisplay();
+    },
+    onWaveCompleted(wave, nextWaveNumber) {
+      rewardSystem.awardWave(wave.number);
+      showRewardNotification({
+        title: `WAVE ${wave.number} COMPLETED`,
+        message: `WAVE ${nextWaveNumber} STARTS IN 5 SECONDS`,
+        type: "wave"
+      });
+      statusLabel.textContent = `WAVE ${wave.number} CLEARED · PREPARING WAVE ${nextWaveNumber}`;
+      waveMessageLabel.textContent = `WAVE ${wave.number} CLEARED · NEXT WAVE IN 5S`;
+      updateWaveDisplay();
+    },
+    onCountdown(seconds) {
+      const nextWaveNumber = waveSystem.getProgress(enemySystem.activeCount).nextWaveNumber;
+      waveMessageLabel.textContent = seconds > 0
+        ? `WAVE ${nextWaveNumber} STARTS IN ${seconds}S`
+        : `WAVE ${nextWaveNumber} STARTING`;
+      updateWaveDisplay();
+    },
+    onAllWavesCompleted(wave) {
+      rewardSystem.awardWave(wave.number);
+      showRewardNotification({
+        title: `WAVE ${wave.number} COMPLETED`,
+        message: "ALL WAVES CLEARED",
+        type: "wave"
+      });
+      const progression = levelProgression.completeLevel(gameState.level);
+      rewardSystem.awardLevel(gameState.level);
+      if (progression.newlyUnlocked) {
+        showRewardNotification({
+          title: `LEVEL ${progression.unlockedLevel} UNLOCKED`,
+          message: "NEW BATTLEFIELD AVAILABLE",
+          type: "level"
+        });
+      }
+      updateCompletionActions();
+      statusLabel.textContent = `LEVEL ${gameState.level} COMPLETED · ${levelConfiguration.name.toUpperCase()}`;
+      waveMessageLabel.textContent = "ALL WAVES CLEARED";
+      updateWaveDisplay();
+    }
+  }, levelConfiguration.waves);
 }
 
 function clearRewardNotifications() {
@@ -449,6 +535,7 @@ function startGame() {
   introOverlay.classList.add("is-hidden");
   pauseOverlay.classList.add("is-hidden");
   levelCompleteOverlay.classList.add("is-hidden");
+  nextLevelButton.hidden = true;
   pauseButton.disabled = false;
   pauseButton.children[0].textContent = "Ⅱ";
   pauseButton.children[1].textContent = "PAUSE";
@@ -467,7 +554,7 @@ function resetGame() {
   gameState.finished = false;
   gameState.speed = 1;
   gameState.lives = levelConfiguration.startingLives;
-  gameState.level = CURRENT_LEVEL;
+  gameState.level = levelConfiguration.number;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
@@ -490,10 +577,12 @@ function resetGame() {
   speedButton.setAttribute("aria-label", "Game speed: 1x");
   pauseOverlay.classList.add("is-hidden");
   levelCompleteOverlay.classList.add("is-hidden");
+  nextLevelButton.hidden = true;
   introOverlay.classList.remove("is-hidden");
   updateTowerSelection("archer");
   waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
   updateWaveDisplay();
+  updateLevelSelection();
   statusLabel.textContent = `${levelConfiguration.name.toUpperCase()} · AWAITING ORDERS`;
   drawBattlefield();
 }
@@ -523,6 +612,9 @@ gameStartButton.addEventListener("click", () => {
   else startGame();
 });
 replayLevelButton.addEventListener("click", resetGame);
+nextLevelButton.addEventListener("click", () => {
+  if (!nextLevelButton.disabled) selectLevel(gameState.level + 1);
+});
 pauseButton.addEventListener("click", togglePause);
 speedButton.addEventListener("click", toggleSpeed);
 waveButton.addEventListener("click", () => {
@@ -531,6 +623,9 @@ waveButton.addEventListener("click", () => {
 });
 towerButtons.forEach((button) => {
   button.addEventListener("click", () => updateTowerSelection(button.dataset.tower));
+});
+levelSelectButtons.forEach((button) => {
+  button.addEventListener("click", () => selectLevel(Number(button.dataset.levelSelect)));
 });
 
 canvas.addEventListener("pointermove", (event) => {
@@ -544,7 +639,9 @@ canvas.addEventListener("pointerleave", () => {
 canvas.addEventListener("pointerdown", handleBattlefieldPointerDown);
 window.addEventListener("resize", drawBattlefield);
 initializeTowerPreviews();
+createLevelSystems();
 updateLevelDisplay();
+updateLevelSelection();
 updateWaveDisplay();
 coinsLabel.textContent = String(gameState.coins);
 scoreLabel.textContent = String(gameState.score);

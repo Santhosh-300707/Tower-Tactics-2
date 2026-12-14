@@ -84,6 +84,7 @@
   });
 
   global.TowerTacticsLevels = Object.freeze({
+    totalLevels: 5,
     levels: Object.freeze([greenValley])
   });
 })(window);

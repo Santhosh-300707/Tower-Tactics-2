@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101a20">
-    <title>G0077: Tower Tactics - Level 1: Green Valley</title>
+    <title>G0077: Tower Tactics</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
@@ -65,7 +65,10 @@
                 <span>FINAL SCORE <strong id="level-complete-score">0</strong></span>
                 <span>COINS <strong id="level-complete-coins">200</strong></span>
               </div>
-              <button class="completion-button" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+              <div class="completion-actions">
+                <button class="completion-button" id="next-level-button" type="button" hidden>PLAY LEVEL 2</button>
+                <button class="completion-button completion-button-secondary" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+              </div>
             </div>
           </div>
           <div class="intro-overlay" id="intro-overlay">
@@ -73,8 +76,17 @@
               <span class="eyebrow">STRATEGY · 2D TOWER DEFENSE</span>
               <h1>G0077: TOWER<br><span>TACTICS</span></h1>
               <p>Prepare your defenses, then launch the first wave.</p>
+              <div class="level-select" id="level-select" aria-label="Choose level">
+                <button class="level-choice selected" type="button" data-level-select="1" aria-pressed="true">
+                  <strong>LEVEL 1</strong><small>GREEN VALLEY · EASY</small>
+                </button>
+                <button class="level-choice" type="button" data-level-select="2" aria-pressed="false" disabled>
+                  <strong>LEVEL 2</strong><small>LOCKED</small>
+                </button>
+              </div>
+              <span class="level-lock-status" id="level-3-status">LEVEL 3 · LOCKED</span>
               <button class="start-button" id="start-button" type="button">START GAME <span aria-hidden="true">→</span></button>
-              <span class="level-note">LEVEL 1 · GREEN VALLEY · EASY</span>
+              <span class="level-note" id="level-note">LEVEL 1 · GREEN VALLEY · EASY</span>
             </div>
           </div>
         </div>
@@ -135,9 +147,11 @@
           <span class="map-label"><span id="map-name">GREEN VALLEY · SECTOR 01</span></span>
         </footer>
       </section>
-      <p class="page-note">G0077 <span>—</span> PHASE 13: LEVEL 1 · GREEN VALLEY</p>
+      <p class="page-note">G0077 <span>—</span> PHASE 14: LEVEL 2 · DESERT KINGDOM</p>
     </main>
     <script src="level1.js"></script>
+    <script src="level2.js"></script>
+    <script src="progression.js"></script>
     <script src="map.js"></script>
     <script src="enemy.js"></script>
     <script src="tower-data.js"></script>
