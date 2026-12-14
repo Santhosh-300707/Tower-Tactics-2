@@ -1,7 +1,6 @@
 const canvas = document.querySelector("#battlefield");
 const context = canvas.getContext("2d");
 const mapRenderer = window.TowerTacticsMap.createRenderer("greenridge");
-const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path);
 const introOverlay = document.querySelector("#intro-overlay");
 const pauseOverlay = document.querySelector("#pause-overlay");
 const startButton = document.querySelector("#start-button");
@@ -10,22 +9,28 @@ const pauseButton = document.querySelector("#pause-button");
 const speedButton = document.querySelector("#speed-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
+const coinsLabel = document.querySelector("#coins");
 const towerButtons = document.querySelectorAll(".tower-button");
 
-const ENEMY_COUNT = 8;
+const enemyTypeOrder = ["basic", "fast", "basic", "heavy", "fast", "basic", "heavy", "basic"];
+const ENEMY_COUNT = enemyTypeOrder.length;
 const SPAWN_INTERVAL = 1.35;
-const enemyColors = ["#a9564d", "#8d5a74", "#b96b43"];
 const gameState = {
   started: false,
   paused: false,
   finished: false,
   speed: 1,
   selectedTower: "archer",
+  coins: 130,
   enemiesToSpawn: 0,
   spawnTimer: 0,
   escapedEnemies: 0,
-  lastFrameTime: 0
+  defeatedEnemies: 0,
+  lastFrameTime: null
 };
+const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path, {
+  onDefeated: handleEnemyDefeated
+});
 
 function drawBattlefield() {
   const { width, height } = mapRenderer.map;
@@ -51,26 +56,25 @@ function updateBattle(deltaSeconds) {
     gameState.spawnTimer -= scaledDelta;
     if (gameState.spawnTimer <= 0) {
       const enemyIndex = ENEMY_COUNT - gameState.enemiesToSpawn;
-      enemySystem.spawn({
-        speed: 54 + (enemyIndex % 3) * 3,
-        tint: enemyColors[enemyIndex % enemyColors.length]
-      });
+      const enemyType = enemyTypeOrder[enemyIndex];
+      enemySystem.spawn(enemyType);
       gameState.enemiesToSpawn -= 1;
       gameState.spawnTimer = SPAWN_INTERVAL;
-      statusLabel.textContent = `ENEMIES INBOUND · ${enemySystem.activeCount + gameState.enemiesToSpawn} TO GO`;
+      statusLabel.textContent = `${enemyType.toUpperCase()} INBOUND · ${enemySystem.activeCount} ON ROAD`;
     }
   }
 
   gameState.escapedEnemies += enemySystem.update(scaledDelta);
   if (gameState.enemiesToSpawn === 0 && enemySystem.activeCount === 0) {
-    statusLabel.textContent = `PATH CLEAR · ${gameState.escapedEnemies} ENEMIES EXITED`;
+    statusLabel.textContent = `PATH CLEAR · ${gameState.escapedEnemies} ESCAPED · ${gameState.defeatedEnemies} DEFEATED`;
     gameState.finished = true;
     pauseButton.disabled = true;
   }
 }
 
 function animate(timestamp) {
-  const deltaSeconds = Math.min((timestamp - gameState.lastFrameTime) / 1000, 0.05);
+  const elapsed = gameState.lastFrameTime === null ? 0 : (timestamp - gameState.lastFrameTime) / 1000;
+  const deltaSeconds = Math.min(Math.max(elapsed, 0), 0.05);
   gameState.lastFrameTime = timestamp;
   updateBattle(deltaSeconds);
   drawBattlefield();
@@ -90,6 +94,13 @@ function updateTowerSelection(selectedType) {
     : `${towerName} SELECTED · AWAITING ORDERS`;
 }
 
+function handleEnemyDefeated(enemy) {
+  gameState.coins += enemy.reward;
+  gameState.defeatedEnemies += 1;
+  coinsLabel.textContent = String(gameState.coins);
+  statusLabel.textContent = `${enemy.type.toUpperCase()} DEFEATED · +${enemy.reward} COINS`;
+}
+
 function startGame() {
   if (gameState.started) return;
   enemySystem.clear();
@@ -99,7 +110,8 @@ function startGame() {
   gameState.enemiesToSpawn = ENEMY_COUNT;
   gameState.spawnTimer = 0.25;
   gameState.escapedEnemies = 0;
-  gameState.lastFrameTime = performance.now();
+  gameState.defeatedEnemies = 0;
+  gameState.lastFrameTime = null;
   introOverlay.classList.add("is-hidden");
   pauseOverlay.classList.add("is-hidden");
   pauseButton.disabled = false;
@@ -116,11 +128,14 @@ function resetGame() {
   gameState.paused = false;
   gameState.finished = false;
   gameState.speed = 1;
+  gameState.coins = 130;
   gameState.enemiesToSpawn = 0;
   gameState.spawnTimer = 0;
   gameState.escapedEnemies = 0;
-  gameState.lastFrameTime = 0;
+  gameState.defeatedEnemies = 0;
+  gameState.lastFrameTime = null;
   enemySystem.clear();
+  coinsLabel.textContent = String(gameState.coins);
   gameStartButton.children[0].textContent = "▶";
   gameStartButton.children[1].textContent = "START GAME";
   pauseButton.children[0].textContent = "Ⅱ";
