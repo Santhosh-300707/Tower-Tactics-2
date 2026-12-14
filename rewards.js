@@ -75,7 +75,7 @@
       }
       if (coins < amount) return false;
       grant(-amount, 0, "tower-purchase");
-      notify(`−${amount} COINS`, "TOWER PURCHASE", "spent");
+      notify("TOWER PURCHASED", `−${amount} COINS`, "spent");
       return true;
     }
 

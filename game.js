@@ -19,6 +19,7 @@ const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
 const scoreLabel = document.querySelector("#score");
+const levelLabel = document.querySelector("#level");
 const livesLabel = document.querySelector("#lives");
 const rewardNotifications = document.querySelector("#reward-notifications");
 const waveLabel = document.querySelector("#wave");
@@ -32,6 +33,7 @@ const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
 const CURRENT_LEVEL = 1;
+const TOTAL_LEVELS = 5;
 
 const gameState = {
   started: false,
@@ -64,10 +66,20 @@ const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
     const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
     statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
     waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
+    showRewardNotification({
+      title: `WAVE ${wave.number} STARTED`,
+      message: `${enemyTotal} ENEMIES ENTERING THE FIELD`,
+      type: "started"
+    });
     updateWaveDisplay();
   },
   onWaveCompleted(wave, nextWaveNumber) {
     rewardSystem.awardWave(wave.number);
+    showRewardNotification({
+      title: `WAVE ${wave.number} COMPLETED`,
+      message: `WAVE ${nextWaveNumber} STARTS IN 5 SECONDS`,
+      type: "wave"
+    });
     statusLabel.textContent = `WAVE ${wave.number} CLEARED · PREPARING WAVE ${nextWaveNumber}`;
     waveMessageLabel.textContent = `WAVE ${wave.number} CLEARED · NEXT WAVE IN 5S`;
     updateWaveDisplay();
@@ -81,6 +93,11 @@ const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
   },
   onAllWavesCompleted(wave) {
     rewardSystem.awardWave(wave.number);
+    showRewardNotification({
+      title: `WAVE ${wave.number} COMPLETED`,
+      message: "ALL WAVES CLEARED",
+      type: "wave"
+    });
     rewardSystem.awardLevel(gameState.level);
     statusLabel.textContent = `WAVE ${wave.number} CLEARED · ALL WAVES COMPLETE`;
     waveMessageLabel.textContent = "ALL WAVES CLEARED";
@@ -112,6 +129,11 @@ function handleRewardChange(balances, change) {
   if (change.scoreDelta > 0) replayBalancePulse(scoreLabel, "score-gain");
 }
 
+function updateLevelDisplay() {
+  const label = `${gameState.level} / ${TOTAL_LEVELS}`;
+  if (levelLabel.textContent !== label) levelLabel.textContent = label;
+}
+
 function showRewardNotification(notification) {
   const toast = document.createElement("div");
   toast.className = `reward-toast reward-toast-${notification.type}`;
@@ -126,6 +148,11 @@ function showRewardNotification(notification) {
   }
   rewardNotifications.append(toast);
   window.setTimeout(() => toast.remove(), 2800);
+}
+
+function showGameWarning(message) {
+  statusLabel.textContent = message;
+  showRewardNotification({ title: "WARNING", message, type: "warning" });
 }
 
 function clearRewardNotifications() {
@@ -345,7 +372,7 @@ function handleBattlefieldPointerDown(event) {
     return;
   }
   if (!gameState.selectedTower) {
-    statusLabel.textContent = "SELECT A TOWER BEFORE PLACING";
+    showGameWarning("SELECT A TOWER BEFORE PLACING");
     drawBattlefield();
     return;
   }
@@ -359,7 +386,7 @@ function handleBattlefieldPointerDown(event) {
       occupied: "THAT SPACE IS ALREADY OCCUPIED",
       "insufficient-coins": "NOT ENOUGH COINS FOR THIS TOWER"
     };
-    statusLabel.textContent = messages[result.reason] || "CANNOT PLACE TOWER HERE";
+    showGameWarning(messages[result.reason] || "CANNOT PLACE TOWER HERE");
     drawBattlefield();
     return;
   }
@@ -414,6 +441,7 @@ function startGame() {
   pauseButton.children[1].textContent = "PAUSE";
   gameStartButton.children[0].textContent = "↻";
   gameStartButton.children[1].textContent = "RESTART";
+  updateLevelDisplay();
   waveMessageLabel.textContent = "PREPARE YOUR DEFENSES";
   statusLabel.textContent = "DEFENSES READY · START WAVE 1 WHEN PREPARED";
   updateWaveDisplay();
@@ -437,6 +465,7 @@ function resetGame() {
   towerSystem.clear();
   waveSystem.reset();
   rewardSystem.reset(130);
+  updateLevelDisplay();
   livesLabel.textContent = String(gameState.lives);
   clearRewardNotifications();
   gameStartButton.children[0].textContent = "▶";

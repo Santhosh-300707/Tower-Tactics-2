@@ -185,6 +185,9 @@ canvas {
 .reward-toast-spent strong { color: #efcf83; }
 .reward-toast-wave { border-color: rgba(126, 220, 204, .58); }
 .reward-toast-wave strong { color: #9de7d9; }
+.reward-toast-started { border-color: rgba(164, 215, 132, .58); }
+.reward-toast-warning { border-color: rgba(238, 129, 115, .65); }
+.reward-toast-warning strong { color: #ff9a8d; }
 .reward-toast-level { border-color: rgba(240, 198, 111, .7); }
 .reward-toast-level strong { color: #f2cf7d; }
 
@@ -323,6 +326,7 @@ h1 span { color: #9bd17a; }
 }
 
 .start-button:hover { transform: translateY(-2px); background: #b7e493; }
+.start-button:active { transform: translateY(0) scale(.98); }
 .start-button:focus-visible { outline: 2px solid #e1f3bb; outline-offset: 3px; }
 .start-button span { font-size: 18px; }
 
@@ -409,6 +413,7 @@ h1 span { color: #9bd17a; }
 }
 
 .tower-button:hover { transform: translateY(-1px); border-color: #789c6b; }
+.tower-button:active { transform: scale(.98); }
 .tower-button.selected { border-color: #91c778; background: #2a3c36; }
 .tower-button:focus-visible, .action-button:focus-visible { outline: 2px solid #d5efaa; outline-offset: 2px; }
 .tower-preview {
@@ -443,6 +448,7 @@ h1 span { color: #9bd17a; }
 }
 
 .action-button:hover:not(:disabled) { transform: translateY(-1px); border-color: #88a97a; color: #f0f4e9; }
+.action-button:active:not(:disabled) { transform: scale(.97); }
 .action-button:disabled { cursor: not-allowed; opacity: .48; }
 .action-button > span:first-child { font-size: 14px; }
 .start-control { border-color: #a4d580; background: #a4d580; color: #17241d; }
@@ -499,7 +505,7 @@ h1 span { color: #9bd17a; }
   .tower-preview { grid-row: auto; width: 34px; height: 34px; }
   .tower-name { font-size: 10px; white-space: nowrap; }
   .action-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .action-button { min-height: 38px; padding: 0 6px; font-size: 9px; }
+  .action-button { min-height: 44px; padding: 0 6px; font-size: 9px; }
   .wave-control:disabled > span:first-child { display: none; }
   .speed-control { min-width: 0; }
 }
