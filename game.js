@@ -1,6 +1,8 @@
 const canvas = document.querySelector("#battlefield");
 const context = canvas.getContext("2d");
 const mapRenderer = window.TowerTacticsMap.createRenderer("greenridge");
+const towerTypeDefinitions = window.TowerTacticsTowerData.types;
+const towerSystem = window.TowerTacticsTowers.createTowerSystem();
 const introOverlay = document.querySelector("#intro-overlay");
 const pauseOverlay = document.querySelector("#pause-overlay");
 const startButton = document.querySelector("#start-button");
@@ -46,11 +48,13 @@ function drawBattlefield() {
   context.clearRect(0, 0, width, height);
   mapRenderer.draw(context);
   enemySystem.draw(context);
+  towerSystem.render(context);
 }
 
 function updateBattle(deltaSeconds) {
   if (!gameState.started || gameState.paused) return;
   const scaledDelta = deltaSeconds * gameState.speed;
+  towerSystem.update(scaledDelta);
 
   if (gameState.enemiesToSpawn > 0) {
     gameState.spawnTimer -= scaledDelta;
@@ -88,10 +92,24 @@ function updateTowerSelection(selectedType) {
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  const towerName = selectedType === "archer" ? "ARCHER" : "CANNON";
+  const towerName = towerTypeDefinitions[selectedType].name.toUpperCase();
   statusLabel.textContent = gameState.started
     ? `${towerName} SELECTED · READY`
     : `${towerName} SELECTED · AWAITING ORDERS`;
+}
+
+function initializeTowerPreviews() {
+  towerButtons.forEach((button) => {
+    const type = button.dataset.tower;
+    const definition = towerTypeDefinitions[type];
+    const preview = button.querySelector(".tower-preview");
+    const previewContext = preview.getContext("2d");
+    if (!previewContext) throw new Error(`Could not create the ${definition.name} preview canvas.`);
+
+    button.querySelector("[data-tower-name]").textContent = definition.name;
+    button.querySelector("[data-tower-cost]").textContent = String(definition.cost);
+    towerSystem.renderPreview(previewContext, type, preview.width / 2, preview.height / 2, 0.72);
+  });
 }
 
 function handleEnemyDefeated(enemy) {
@@ -135,6 +153,7 @@ function resetGame() {
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
   enemySystem.clear();
+  towerSystem.clear();
   coinsLabel.textContent = String(gameState.coins);
   gameStartButton.children[0].textContent = "▶";
   gameStartButton.children[1].textContent = "START GAME";
@@ -180,4 +199,5 @@ towerButtons.forEach((button) => {
 });
 
 window.addEventListener("resize", drawBattlefield);
+initializeTowerPreviews();
 drawBattlefield();

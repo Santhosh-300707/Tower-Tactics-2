@@ -68,14 +68,19 @@
             </div>
             <div class="tower-options">
               <button class="tower-button selected" type="button" data-tower="archer" aria-pressed="true">
-                <span class="tower-symbol archer-symbol" aria-hidden="true">➤</span>
-                <span class="tower-name">Archer</span>
-                <span class="tower-cost"><span aria-hidden="true">◆</span> 50</span>
+                <canvas class="tower-preview" width="48" height="48" aria-hidden="true"></canvas>
+                <span class="tower-name" data-tower-name>Archer Tower</span>
+                <span class="tower-cost"><span aria-hidden="true">◆</span> <span data-tower-cost>50</span></span>
               </button>
               <button class="tower-button" type="button" data-tower="cannon" aria-pressed="false">
-                <span class="tower-symbol cannon-symbol" aria-hidden="true">✹</span>
-                <span class="tower-name">Cannon</span>
-                <span class="tower-cost"><span aria-hidden="true">◆</span> 80</span>
+                <canvas class="tower-preview" width="48" height="48" aria-hidden="true"></canvas>
+                <span class="tower-name" data-tower-name>Cannon Tower</span>
+                <span class="tower-cost"><span aria-hidden="true">◆</span> <span data-tower-cost>80</span></span>
+              </button>
+              <button class="tower-button" type="button" data-tower="magic" aria-pressed="false">
+                <canvas class="tower-preview" width="48" height="48" aria-hidden="true"></canvas>
+                <span class="tower-name" data-tower-name>Magic Tower</span>
+                <span class="tower-cost"><span aria-hidden="true">◆</span> <span data-tower-cost>70</span></span>
               </button>
             </div>
           </div>
@@ -96,10 +101,13 @@
           <span class="map-label">GREENRIDGE PASS <b>·</b> SECTOR 01</span>
         </footer>
       </section>
-      <p class="page-note">G0077 <span>—</span> PHASE 5: ENEMY TYPES &amp; HEALTH SYSTEM</p>
+      <p class="page-note">G0077 <span>—</span> PHASE 6: TOWER DESIGN &amp; CREATION SYSTEM</p>
     </main>
     <script src="map.js"></script>
     <script src="enemy.js"></script>
+    <script src="tower-data.js"></script>
+    <script src="tower.js"></script>
+    <script src="tower.js"></script>
     <script src="game.js"></script>
   </body>
 </html>
