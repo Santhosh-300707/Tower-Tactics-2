@@ -1,0 +1,396 @@
+(function (global) {
+  "use strict";
+
+  const maps = Object.freeze({
+    greenridge: Object.freeze({
+      id: "greenridge",
+      name: "Greenridge Pass",
+      width: 1280,
+      height: 720,
+      roadWidth: 66,
+      turnRadius: 34,
+      route: [
+        { x: -24, y: 145 },
+        { x: 180, y: 145 },
+        { x: 180, y: 335 },
+        { x: 405, y: 335 },
+        { x: 405, y: 165 },
+        { x: 640, y: 165 },
+        { x: 640, y: 475 },
+        { x: 870, y: 475 },
+        { x: 870, y: 285 },
+        { x: 1180, y: 285 }
+      ],
+      base: { x: 1110, y: 285 },
+      entrance: { x: 48, y: 145 },
+      exit: { x: 1180, y: 285 },
+      zones: [
+        { x: 92, y: 257, radius: 31 },
+        { x: 292, y: 244, radius: 31 },
+        { x: 520, y: 254, radius: 31 },
+        { x: 754, y: 304, radius: 31 },
+        { x: 752, y: 568, radius: 31 },
+        { x: 987, y: 548, radius: 31 },
+        { x: 1025, y: 142, radius: 31 },
+        { x: 293, y: 443, radius: 31 }
+      ]
+    })
+  });
+
+  function seededRandom(seed) {
+    let value = seed;
+    return () => {
+      value = (value * 16807) % 2147483647;
+      return (value - 1) / 2147483646;
+    };
+  }
+
+  function distanceToRoute(x, y, route) {
+    let closest = Infinity;
+    for (let index = 0; index < route.length - 1; index += 1) {
+      const start = route[index];
+      const end = route[index + 1];
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const progress = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / (dx * dx + dy * dy)));
+      const nearestX = start.x + progress * dx;
+      const nearestY = start.y + progress * dy;
+      closest = Math.min(closest, Math.hypot(x - nearestX, y - nearestY));
+    }
+    return closest;
+  }
+
+  function createDecorations(map) {
+    const random = seededRandom(771);
+    const props = [];
+    const tufts = [];
+    const groups = [
+      { type: "tree", count: 22, minimum: 13, maximum: 19, roadClearance: 14 },
+      { type: "bush", count: 43, minimum: 7, maximum: 11, roadClearance: 9 },
+      { type: "rock", count: 25, minimum: 6, maximum: 12, roadClearance: 7 }
+    ];
+
+    for (const group of groups) {
+      let placed = 0;
+      for (let attempt = 0; placed < group.count && attempt < 2500; attempt += 1) {
+        const x = 22 + random() * (map.width - 44);
+        const y = 24 + random() * (map.height - 48);
+        const size = group.minimum + random() * (group.maximum - group.minimum);
+        if (distanceToRoute(x, y, map.route) < map.roadWidth / 2 + size + group.roadClearance) continue;
+        if (map.zones.some((zone) => Math.hypot(zone.x - x, zone.y - y) < zone.radius + size + 8)) continue;
+        if (Math.hypot(map.base.x - x, map.base.y - y) < 70 + size) continue;
+        if (x < 105 && y < 128) continue;
+        if (x > 1120 && Math.abs(y - map.exit.y) < 74) continue;
+        if (props.some((prop) => Math.hypot(prop.x - x, prop.y - y) < prop.size + size + 7)) continue;
+
+        props.push({ type: group.type, x, y, size, shade: random() });
+        placed += 1;
+      }
+    }
+
+    for (let index = 0; index < 390; index += 1) {
+      const x = 12 + random() * (map.width - 24);
+      const y = 12 + random() * (map.height - 24);
+      if (distanceToRoute(x, y, map.route) < map.roadWidth / 2 + 5) continue;
+      if (map.zones.some((zone) => Math.hypot(zone.x - x, zone.y - y) < zone.radius + 3)) continue;
+      tufts.push({ x, y, length: 2 + random() * 4, angle: random() * Math.PI });
+    }
+
+    return { props, tufts };
+  }
+
+  function traceRoundedRoute(context, map) {
+    const points = map.route;
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length - 1; index += 1) {
+      const before = points[index - 1];
+      const corner = points[index];
+      const after = points[index + 1];
+      const incomingX = corner.x - before.x;
+      const incomingY = corner.y - before.y;
+      const outgoingX = after.x - corner.x;
+      const outgoingY = after.y - corner.y;
+      const incomingLength = Math.hypot(incomingX, incomingY);
+      const outgoingLength = Math.hypot(outgoingX, outgoingY);
+      const radius = Math.min(map.turnRadius, incomingLength / 2, outgoingLength / 2);
+      const incomingPoint = {
+        x: corner.x - (incomingX / incomingLength) * radius,
+        y: corner.y - (incomingY / incomingLength) * radius
+      };
+      const outgoingPoint = {
+        x: corner.x + (outgoingX / outgoingLength) * radius,
+        y: corner.y + (outgoingY / outgoingLength) * radius
+      };
+
+      context.lineTo(incomingPoint.x, incomingPoint.y);
+      context.quadraticCurveTo(corner.x, corner.y, outgoingPoint.x, outgoingPoint.y);
+    }
+    const last = points[points.length - 1];
+    context.lineTo(last.x, last.y);
+  }
+
+  function drawTerrain(context, map, decorations) {
+    const gradient = context.createLinearGradient(0, 0, 0, map.height);
+    gradient.addColorStop(0, "#729b5b");
+    gradient.addColorStop(1, "#557b4d");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, map.width, map.height);
+
+    context.fillStyle = "rgba(231, 236, 167, .07)";
+    for (let x = 0; x < map.width; x += 48) {
+      for (let y = 0; y < map.height; y += 48) {
+        context.beginPath();
+        context.arc(x + 24, y + 24, 1, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    context.save();
+    context.strokeStyle = "rgba(40, 77, 47, .28)";
+    context.lineWidth = 1.5;
+    for (const tuft of decorations.tufts) {
+      context.beginPath();
+      context.moveTo(tuft.x, tuft.y);
+      context.lineTo(tuft.x + Math.cos(tuft.angle) * tuft.length, tuft.y - Math.sin(tuft.angle) * tuft.length);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function drawTree(context, prop) {
+    const size = prop.size;
+    const green = prop.shade > 0.5;
+    context.fillStyle = "rgba(27, 49, 33, .28)";
+    context.beginPath();
+    context.ellipse(prop.x + 5, prop.y + size * 0.72, size * 0.9, size * 0.44, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#735c3f";
+    context.fillRect(prop.x - size * 0.12, prop.y + size * 0.08, size * 0.24, size * 0.86);
+    context.fillStyle = green ? "#355d3c" : "#3e6841";
+    context.beginPath();
+    context.arc(prop.x, prop.y - size * 0.18, size * 0.72, 0, Math.PI * 2);
+    context.arc(prop.x - size * 0.45, prop.y + size * 0.04, size * 0.48, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.43, prop.y + size * 0.06, size * 0.5, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = green ? "rgba(151, 190, 100, .45)" : "rgba(174, 193, 104, .4)";
+    context.beginPath();
+    context.arc(prop.x - size * 0.2, prop.y - size * 0.33, size * 0.25, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  function drawBush(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "rgba(28, 48, 31, .23)";
+    context.beginPath();
+    context.ellipse(prop.x + 2, prop.y + size * 0.48, size * 1.15, size * 0.42, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = prop.shade > 0.5 ? "#476f43" : "#52794a";
+    context.beginPath();
+    context.arc(prop.x - size * 0.45, prop.y, size * 0.62, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.35, prop.y - size * 0.12, size * 0.72, 0, Math.PI * 2);
+    context.arc(prop.x + size * 0.72, prop.y + size * 0.08, size * 0.45, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(184, 207, 123, .44)";
+    context.beginPath();
+    context.arc(prop.x + size * 0.15, prop.y - size * 0.35, size * 0.2, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  function drawRock(context, prop) {
+    const size = prop.size;
+    context.fillStyle = "rgba(27, 42, 34, .25)";
+    context.beginPath();
+    context.ellipse(prop.x + 2, prop.y + size * 0.56, size * 1.1, size * 0.45, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = prop.shade > 0.5 ? "#777f69" : "#858773";
+    context.beginPath();
+    context.moveTo(prop.x - size, prop.y + size * 0.28);
+    context.lineTo(prop.x - size * 0.65, prop.y - size * 0.52);
+    context.lineTo(prop.x - size * 0.03, prop.y - size * 0.82);
+    context.lineTo(prop.x + size * 0.75, prop.y - size * 0.42);
+    context.lineTo(prop.x + size, prop.y + size * 0.22);
+    context.lineTo(prop.x + size * 0.48, prop.y + size * 0.56);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(224, 224, 192, .42)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(prop.x - size * 0.48, prop.y - size * 0.29);
+    context.lineTo(prop.x - size * 0.03, prop.y - size * 0.62);
+    context.lineTo(prop.x + size * 0.4, prop.y - size * 0.38);
+    context.stroke();
+  }
+
+  function drawDecorations(context, decorations) {
+    for (const prop of decorations.props) {
+      if (prop.type === "tree") drawTree(context, prop);
+      else if (prop.type === "bush") drawBush(context, prop);
+      else drawRock(context, prop);
+    }
+  }
+
+  function drawRoad(context, map) {
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    traceRoundedRoute(context, map);
+    context.strokeStyle = "rgba(42, 52, 40, .28)";
+    context.lineWidth = map.roadWidth + 13;
+    context.stroke();
+
+    traceRoundedRoute(context, map);
+    context.strokeStyle = "#a78c61";
+    context.lineWidth = map.roadWidth;
+    context.stroke();
+
+    traceRoundedRoute(context, map);
+    context.strokeStyle = "#cfb37e";
+    context.lineWidth = map.roadWidth - 9;
+    context.stroke();
+
+    traceRoundedRoute(context, map);
+    context.setLineDash([7, 13]);
+    context.strokeStyle = "rgba(99, 78, 50, .29)";
+    context.lineWidth = 2;
+    context.stroke();
+    context.setLineDash([]);
+  }
+
+  function drawPlacementZones(context, map) {
+    for (const zone of map.zones) {
+      context.fillStyle = "rgba(36, 76, 47, .18)";
+      context.beginPath();
+      context.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "rgba(209, 232, 157, .76)";
+      context.lineWidth = 2;
+      context.setLineDash([3, 5]);
+      context.stroke();
+      context.setLineDash([]);
+
+      context.strokeStyle = "rgba(227, 239, 191, .7)";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(zone.x - 6, zone.y - 2);
+      context.lineTo(zone.x + 6, zone.y - 2);
+      context.moveTo(zone.x, zone.y - 8);
+      context.lineTo(zone.x, zone.y + 4);
+      context.stroke();
+      context.fillStyle = "#e3efbf";
+      context.font = "700 7px Consolas, monospace";
+      context.textAlign = "center";
+      context.fillText("BUILD", zone.x, zone.y + 18);
+    }
+  }
+
+  function drawBase(context, base) {
+    context.save();
+    context.translate(base.x, base.y);
+    context.fillStyle = "rgba(26, 47, 36, .34)";
+    context.beginPath();
+    context.ellipse(0, 22, 48, 31, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#76654d";
+    context.fillRect(-38, -22, 76, 49);
+    context.fillStyle = "#d0b782";
+    context.fillRect(-31, -17, 62, 43);
+    context.fillStyle = "#8c5a45";
+    context.beginPath();
+    context.moveTo(-42, -17);
+    context.lineTo(0, -47);
+    context.lineTo(42, -17);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#43584a";
+    context.fillRect(-25, -5, 11, 11);
+    context.fillRect(14, -5, 11, 11);
+    context.fillStyle = "#d8bf8d";
+    context.fillRect(-9, 0, 18, 27);
+    context.fillStyle = "#f0e2bd";
+    context.font = "700 12px Consolas, monospace";
+    context.textAlign = "center";
+    context.fillText("OUTPOST", 0, 49);
+    context.restore();
+  }
+
+  function drawMarkers(context, map) {
+    context.fillStyle = "rgba(28, 47, 36, .86)";
+    context.fillRect(20, 91, 72, 22);
+    context.fillStyle = "#edc66e";
+    context.fillRect(26, 97, 3, 10);
+    context.fillStyle = "#f2e7c7";
+    context.font = "700 10px Consolas, monospace";
+    context.textAlign = "left";
+    context.fillText("ENTRY", 35, 106);
+
+    context.fillStyle = "#e6be65";
+    context.beginPath();
+    context.moveTo(map.entrance.x - 7, map.entrance.y - 5);
+    context.lineTo(map.entrance.x + 5, map.entrance.y);
+    context.lineTo(map.entrance.x - 7, map.entrance.y + 5);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = "rgba(231, 240, 197, .8)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(map.exit.x, map.exit.y - 31);
+    context.lineTo(map.exit.x, map.exit.y - 5);
+    context.stroke();
+    context.fillStyle = "#83d1b3";
+    context.beginPath();
+    context.moveTo(map.exit.x, map.exit.y - 30);
+    context.lineTo(map.exit.x + 16, map.exit.y - 24);
+    context.lineTo(map.exit.x, map.exit.y - 18);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#f2e7c7";
+    context.font = "700 9px Consolas, monospace";
+    context.textAlign = "center";
+    context.fillText("EXIT", map.exit.x, map.exit.y - 38);
+  }
+
+  function drawBoundary(context, map) {
+    context.strokeStyle = "rgba(34, 57, 42, .55)";
+    context.lineWidth = 2;
+    context.strokeRect(13, 13, map.width - 26, map.height - 26);
+
+    context.strokeStyle = "rgba(237, 232, 183, .6)";
+    context.lineWidth = 1;
+    for (let x = 18; x < map.width; x += 80) {
+      context.beginPath();
+      context.moveTo(x, 12);
+      context.lineTo(x + 9, 12);
+      context.moveTo(x, map.height - 12);
+      context.lineTo(x + 9, map.height - 12);
+      context.stroke();
+    }
+  }
+
+  function createRenderer(context, mapId) {
+    const map = maps[mapId];
+    if (!map) throw new RangeError(`Unknown battlefield map: ${mapId}`);
+    const decorations = createDecorations(map);
+
+    return Object.freeze({
+      map,
+      draw() {
+        drawTerrain(context, map, decorations);
+        drawDecorations(context, decorations);
+        drawRoad(context, map);
+        drawPlacementZones(context, map);
+        drawBase(context, map.base);
+        drawMarkers(context, map);
+        drawBoundary(context, map);
+      }
+    });
+  }
+
+  global.TowerTacticsMap = Object.freeze({
+    maps,
+    createRenderer
+  });
+})(window);
