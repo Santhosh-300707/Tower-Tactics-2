@@ -41,9 +41,14 @@
   ]);
   const NEXT_WAVE_COUNTDOWN = 5;
 
-  function createWaveSystem(enemySystem, hooks) {
+  function createWaveSystem(enemySystem, hooks, configurations) {
     if (!enemySystem || typeof enemySystem.spawn !== "function") {
       throw new TypeError("Wave management requires an enemy system that can spawn enemies.");
+    }
+
+    const waves = configurations || waveConfigurations;
+    if (!Array.isArray(waves) || waves.length === 0) {
+      throw new TypeError("Wave management requires at least one wave configuration.");
     }
 
     const callbacks = hooks || {};
@@ -62,7 +67,7 @@
     let countdownRemaining = 0;
 
     function currentWave() {
-      return waveIndex < 0 ? null : waveConfigurations[waveIndex];
+      return waveIndex < 0 ? null : waves[waveIndex];
     }
 
     function totalForWave(wave) {
@@ -72,7 +77,7 @@
     function beginNextWave() {
       if (phase !== "ready" && phase !== "countdown") return false;
       const nextIndex = waveIndex + 1;
-      if (nextIndex >= waveConfigurations.length) {
+      if (nextIndex >= waves.length) {
         phase = "complete";
         return false;
       }
@@ -126,7 +131,7 @@
       if (activeEnemyCount > 0) return;
       const wave = currentWave();
       const nextWaveNumber = waveIndex + 2;
-      if (waveIndex === waveConfigurations.length - 1) {
+      if (waveIndex === waves.length - 1) {
         phase = "complete";
         if (callbacks.onAllWavesCompleted) callbacks.onAllWavesCompleted(wave);
         return;
@@ -166,7 +171,7 @@
       const remaining = pendingCount + activeEnemyCount;
       return {
         waveNumber: wave ? wave.number : 0,
-        totalWaves: waveConfigurations.length,
+        totalWaves: waves.length,
         phase,
         remaining,
         cleared: Math.max(0, total - remaining),
@@ -192,13 +197,13 @@
       getProgress,
       reset,
       get configurations() {
-        return waveConfigurations;
+        return waves;
       },
       get phase() {
         return phase;
       },
       get totalWaves() {
-        return waveConfigurations.length;
+        return waves.length;
       }
     });
   }

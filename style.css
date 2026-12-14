@@ -277,6 +277,40 @@ canvas {
 .pause-card strong { color: #f2f1dd; font-size: 21px; letter-spacing: 1.5px; }
 .pause-card span:last-child { color: #aab8b0; font-size: 12px; }
 
+.level-complete-overlay { z-index: 3; background: rgba(10, 19, 20, .74); }
+.level-complete-card { width: min(460px, 90%); padding: 24px; }
+.level-complete-card .pause-mark { color: #edc66e; }
+.level-complete-card > span { color: #aab8b0; font-size: 12px; }
+.completion-results {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  width: 100%;
+  margin: 8px 0;
+  padding: 13px;
+  border: 1px solid #34454a;
+  border-radius: 8px;
+  background: #19272d;
+}
+.completion-results > span { display: grid; gap: 5px; color: #9caaa3; font: 9px Consolas, "Courier New", monospace; }
+.completion-results strong { color: #d7edbe; font: 700 16px Consolas, "Courier New", monospace; }
+.completion-button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #a4d580;
+  border-radius: 7px;
+  background: #a4d580;
+  color: #17241d;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  transition: transform .16s ease, background .16s ease;
+}
+.completion-button:hover { transform: translateY(-1px); background: #b7e493; }
+.completion-button:active { transform: scale(.98); }
+.completion-button:focus-visible { outline: 2px solid #e1f3bb; outline-offset: 3px; }
+
 .intro-card {
   width: min(450px, 90%);
   padding: 30px 24px 25px;
@@ -525,6 +559,7 @@ h1 span { color: #9bd17a; }
   .hud-value { font-size: 11px; white-space: nowrap; }
   .hud-label { font-size: 7px; }
   .hud-item .level-icon, .hud-item .wave-icon { font-size: 16px; }
+  .hud-item #level-name { font-size: 6px; letter-spacing: 0; }
   .game-footer { padding: 0 10px; font-size: 8px; }
   .wave-status { padding: 9px 10px; }
   .wave-status-labels { font-size: 8px; }

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101a20">
-    <title>G0077: Tower Tactics</title>
+    <title>G0077: Tower Tactics - Level 1: Green Valley</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
@@ -18,11 +18,11 @@
           <div class="hud-item">
             <span class="hud-icon level-icon" aria-hidden="true">⌁</span>
             <span class="hud-value" id="level">1 / 5</span>
-            <span class="hud-label">LEVEL</span>
+            <span class="hud-label" id="level-name">GREEN VALLEY</span>
           </div>
           <div class="hud-item">
             <span class="hud-icon wave-icon" aria-hidden="true">⌁</span>
-            <span class="hud-value" id="wave">0 / 5</span>
+            <span class="hud-value" id="wave">0 / 10</span>
             <span class="hud-label">WAVE</span>
           </div>
           <div class="hud-item">
@@ -32,7 +32,7 @@
           </div>
           <div class="hud-item">
             <span class="hud-icon coin-icon" aria-hidden="true">◆</span>
-            <span class="hud-value" id="coins">130</span>
+            <span class="hud-value" id="coins">200</span>
             <span class="hud-label">COINS</span>
           </div>
           <div class="hud-item">
@@ -45,7 +45,7 @@
 
       <section class="game-card" aria-label="Tower Tactics battlefield">
         <div class="battlefield">
-          <canvas id="battlefield" width="1280" height="720" aria-label="Green battlefield with a winding road, tower placement zones, entrance, and outpost exit">
+          <canvas id="battlefield" width="1280" height="720" aria-label="Green Valley battlefield with a winding road, tower placement zones, entrance, and outpost exit">
             Your browser does not support HTML5 Canvas. Please use a modern browser to play G0077: Tower Tactics.
           </canvas>
           <div class="reward-notifications" id="reward-notifications" aria-live="polite" aria-relevant="additions"></div>
@@ -56,13 +56,25 @@
               <span>Resume when you are ready</span>
             </div>
           </div>
+          <div class="pause-overlay level-complete-overlay is-hidden" id="level-complete-overlay" role="dialog" aria-modal="true" aria-labelledby="level-complete-title" aria-describedby="level-complete-description">
+            <div class="pause-card level-complete-card">
+              <span class="pause-mark" aria-hidden="true">✦</span>
+              <strong id="level-complete-title">LEVEL 1 COMPLETED</strong>
+              <span id="level-complete-description">GREEN VALLEY IS SECURE</span>
+              <div class="completion-results">
+                <span>FINAL SCORE <strong id="level-complete-score">0</strong></span>
+                <span>COINS <strong id="level-complete-coins">200</strong></span>
+              </div>
+              <button class="completion-button" id="replay-level-button" type="button">REPLAY LEVEL 1</button>
+            </div>
+          </div>
           <div class="intro-overlay" id="intro-overlay">
             <div class="intro-card">
               <span class="eyebrow">STRATEGY · 2D TOWER DEFENSE</span>
               <h1>G0077: TOWER<br><span>TACTICS</span></h1>
               <p>Prepare your defenses, then launch the first wave.</p>
               <button class="start-button" id="start-button" type="button">START GAME <span aria-hidden="true">→</span></button>
-              <span class="level-note">LEVEL 1 OF 5 <i aria-hidden="true"></i> INITIAL DEPLOYMENT</span>
+              <span class="level-note">LEVEL 1 · GREEN VALLEY · EASY</span>
             </div>
           </div>
         </div>
@@ -71,7 +83,7 @@
             <strong id="wave-message">PREPARE YOUR DEFENSES</strong>
             <span id="wave-remaining">0 ENEMIES REMAINING</span>
           </div>
-          <div class="wave-progress-track" role="progressbar" aria-label="Current wave progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+          <div class="wave-progress-track" role="progressbar" aria-label="Current wave progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
             <span id="wave-progress"></span>
           </div>
         </section>
@@ -119,12 +131,13 @@
           </div>
         </section>
         <footer class="game-footer">
-          <div class="status-indicator"><span class="status-dot" aria-hidden="true"></span><span id="status" aria-live="polite">OUTPOST SECURE · AWAITING ORDERS</span></div>
-          <span class="map-label">GREENRIDGE PASS <b>·</b> SECTOR 01</span>
+          <div class="status-indicator"><span class="status-dot" aria-hidden="true"></span><span id="status" aria-live="polite">GREEN VALLEY · AWAITING ORDERS</span></div>
+          <span class="map-label"><span id="map-name">GREEN VALLEY · SECTOR 01</span></span>
         </footer>
       </section>
-      <p class="page-note">G0077 <span>—</span> PHASE 12: GAME HUD &amp; USER INTERFACE ENHANCEMENT</p>
+      <p class="page-note">G0077 <span>—</span> PHASE 13: LEVEL 1 · GREEN VALLEY</p>
     </main>
+    <script src="level1.js"></script>
     <script src="map.js"></script>
     <script src="enemy.js"></script>
     <script src="tower-data.js"></script>

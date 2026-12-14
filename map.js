@@ -4,7 +4,7 @@
   const maps = Object.freeze({
     greenridge: Object.freeze({
       id: "greenridge",
-      name: "Greenridge Pass",
+      name: "Green Valley",
       width: 1280,
       height: 720,
       roadWidth: 66,
