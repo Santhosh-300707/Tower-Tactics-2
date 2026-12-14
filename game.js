@@ -18,7 +18,9 @@ const speedButton = document.querySelector("#speed-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
+const scoreLabel = document.querySelector("#score");
 const livesLabel = document.querySelector("#lives");
+const rewardNotifications = document.querySelector("#reward-notifications");
 const waveLabel = document.querySelector("#wave");
 const waveMessageLabel = document.querySelector("#wave-message");
 const waveRemainingLabel = document.querySelector("#wave-remaining");
@@ -29,6 +31,7 @@ const waveButtonLabel = document.querySelector("#wave-button-label");
 const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
+const CURRENT_LEVEL = 1;
 
 const gameState = {
   started: false,
@@ -39,15 +42,23 @@ const gameState = {
   selectedTowerId: null,
   pointer: null,
   coins: 130,
+  score: 0,
+  level: CURRENT_LEVEL,
   lives: 20,
   escapedEnemies: 0,
   defeatedEnemies: 0,
   lastFrameTime: null
 };
+const rewardPulseTimers = new WeakMap();
 const enemySystem = window.TowerTacticsEnemies.createEnemySystem(mapRenderer.path, {
   onDefeated: handleEnemyDefeated
 });
 const combatSystem = window.TowerTacticsCombat.createCombatSystem(towerSystem, enemySystem);
+const rewardSystem = window.TowerTacticsRewards.createRewardSystem({
+  initialCoins: gameState.coins,
+  onChange: handleRewardChange,
+  onNotification: showRewardNotification
+});
 const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
   onWaveStarted(wave) {
     const enemyTotal = wave.groups.reduce((total, group) => total + group.count, 0);
@@ -56,6 +67,7 @@ const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
     updateWaveDisplay();
   },
   onWaveCompleted(wave, nextWaveNumber) {
+    rewardSystem.awardWave(wave.number);
     statusLabel.textContent = `WAVE ${wave.number} CLEARED · PREPARING WAVE ${nextWaveNumber}`;
     waveMessageLabel.textContent = `WAVE ${wave.number} CLEARED · NEXT WAVE IN 5S`;
     updateWaveDisplay();
@@ -68,11 +80,57 @@ const waveSystem = window.TowerTacticsWaves.createWaveSystem(enemySystem, {
     updateWaveDisplay();
   },
   onAllWavesCompleted(wave) {
+    rewardSystem.awardWave(wave.number);
+    rewardSystem.awardLevel(gameState.level);
     statusLabel.textContent = `WAVE ${wave.number} CLEARED · ALL WAVES COMPLETE`;
     waveMessageLabel.textContent = "ALL WAVES CLEARED";
     updateWaveDisplay();
   }
 });
+
+function replayBalancePulse(element, className) {
+  const classes = ["coin-gain", "coin-spend", "score-gain"];
+  element.classList.remove(...classes);
+  void element.offsetWidth;
+  element.classList.add(className);
+  const previousTimer = rewardPulseTimers.get(element);
+  if (previousTimer !== undefined) window.clearTimeout(previousTimer);
+  rewardPulseTimers.set(element, window.setTimeout(() => {
+    element.classList.remove(className);
+    rewardPulseTimers.delete(element);
+  }, 550));
+}
+
+function handleRewardChange(balances, change) {
+  gameState.coins = balances.coins;
+  gameState.score = balances.score;
+  coinsLabel.textContent = String(balances.coins);
+  scoreLabel.textContent = String(balances.score);
+  if (change.reason === "reset") return;
+  if (change.coinDelta > 0) replayBalancePulse(coinsLabel, "coin-gain");
+  else if (change.coinDelta < 0) replayBalancePulse(coinsLabel, "coin-spend");
+  if (change.scoreDelta > 0) replayBalancePulse(scoreLabel, "score-gain");
+}
+
+function showRewardNotification(notification) {
+  const toast = document.createElement("div");
+  toast.className = `reward-toast reward-toast-${notification.type}`;
+  const title = document.createElement("strong");
+  title.textContent = notification.title;
+  const message = document.createElement("span");
+  message.textContent = notification.message;
+  toast.append(title, message);
+
+  while (rewardNotifications.children.length >= 3) {
+    rewardNotifications.firstElementChild.remove();
+  }
+  rewardNotifications.append(toast);
+  window.setTimeout(() => toast.remove(), 2800);
+}
+
+function clearRewardNotifications() {
+  rewardNotifications.replaceChildren();
+}
 
 function updateWaveDisplay() {
   const progress = waveSystem.getProgress(enemySystem.activeCount);
@@ -306,8 +364,9 @@ function handleBattlefieldPointerDown(event) {
     return;
   }
 
-  gameState.coins -= result.cost;
-  coinsLabel.textContent = String(gameState.coins);
+  if (!rewardSystem.spendCoins(result.cost)) {
+    throw new Error("Tower placement succeeded without enough coins to complete the purchase.");
+  }
   updateTowerInfo(result.tower);
   statusLabel.textContent = `${result.tower.name.toUpperCase()} BUILT · −${result.cost} COINS`;
   drawBattlefield();
@@ -328,10 +387,10 @@ function initializeTowerPreviews() {
 }
 
 function handleEnemyDefeated(enemy) {
-  gameState.coins += enemy.reward;
+  const reward = rewardSystem.awardEnemy(enemy);
+  if (!reward.awarded) return;
   gameState.defeatedEnemies += 1;
-  coinsLabel.textContent = String(gameState.coins);
-  statusLabel.textContent = `${enemy.type.toUpperCase()} DEFEATED · +${enemy.reward} COINS`;
+  statusLabel.textContent = `${enemy.type.toUpperCase()} DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`;
 }
 
 function startGame() {
@@ -339,6 +398,7 @@ function startGame() {
   enemySystem.clear();
   combatSystem.clear();
   waveSystem.reset();
+  clearRewardNotifications();
   gameState.started = true;
   gameState.paused = false;
   gameState.finished = false;
@@ -365,8 +425,8 @@ function resetGame() {
   gameState.paused = false;
   gameState.finished = false;
   gameState.speed = 1;
-  gameState.coins = 130;
   gameState.lives = 20;
+  gameState.level = CURRENT_LEVEL;
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
@@ -376,8 +436,9 @@ function resetGame() {
   combatSystem.clear();
   towerSystem.clear();
   waveSystem.reset();
-  coinsLabel.textContent = String(gameState.coins);
+  rewardSystem.reset(130);
   livesLabel.textContent = String(gameState.lives);
+  clearRewardNotifications();
   gameStartButton.children[0].textContent = "▶";
   gameStartButton.children[1].textContent = "START GAME";
   pauseButton.children[0].textContent = "Ⅱ";

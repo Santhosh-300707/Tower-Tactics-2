@@ -95,6 +95,16 @@ button { font: inherit; }
   font-weight: 700;
 }
 
+.hud-value.coin-gain { color: #bce58e; animation: balance-pulse .48s ease-out; }
+.hud-value.coin-spend { color: #f0c576; animation: balance-pulse .48s ease-out; }
+.hud-value.score-gain { color: #b1e6d7; animation: balance-pulse .48s ease-out; }
+
+@keyframes balance-pulse {
+  0% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+  38% { transform: scale(1.22); text-shadow: 0 0 12px currentColor; }
+  100% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+}
+
 .hud-label {
   grid-column: 2;
   color: #84938e;
@@ -136,6 +146,53 @@ canvas {
 }
 
 #battlefield { touch-action: none; }
+
+.reward-notifications {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: min(340px, calc(100% - 28px));
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+  line-height: normal;
+}
+
+.reward-toast {
+  display: grid;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 13px;
+  border: 1px solid rgba(164, 215, 132, .58);
+  border-radius: 8px;
+  background: rgba(17, 31, 31, .94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  animation: reward-toast-in 2.8s ease both;
+}
+
+.reward-toast strong {
+  color: #c1e99b;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: .8px;
+}
+
+.reward-toast span { color: #d3ded4; font-size: 10px; }
+.reward-toast-spent { border-color: rgba(225, 190, 117, .55); }
+.reward-toast-spent strong { color: #efcf83; }
+.reward-toast-wave { border-color: rgba(126, 220, 204, .58); }
+.reward-toast-wave strong { color: #9de7d9; }
+.reward-toast-level { border-color: rgba(240, 198, 111, .7); }
+.reward-toast-level strong { color: #f2cf7d; }
+
+@keyframes reward-toast-in {
+  0% { opacity: 0; transform: translateY(-9px); }
+  12%, 78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
 
 .wave-status {
   display: grid;
