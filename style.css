@@ -346,7 +346,7 @@ h1 {
 h1 span { color: #9bd17a; }
 .intro-card p { margin: 17px 0 22px; color: #b9c6bf; font-size: 14px; }
 
-.level-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.level-select { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
 .level-choice {
   display: grid;
   min-height: 48px;
@@ -362,7 +362,7 @@ h1 span { color: #9bd17a; }
   transition: border-color .16s ease, background .16s ease, transform .16s ease;
 }
 .level-choice strong { font: 800 10px Consolas, "Courier New", monospace; letter-spacing: .6px; }
-.level-choice small { color: #9baaa1; font: 8px Consolas, "Courier New", monospace; }
+.level-choice small { color: #9baaa1; font: 8px Consolas, "Courier New", monospace; line-height: 1.25; }
 .level-choice:hover:not(:disabled) { transform: translateY(-1px); border-color: #8ebc75; }
 .level-choice.selected { border-color: #9dca7f; background: #293d33; }
 .level-choice:disabled { cursor: not-allowed; opacity: .58; }
@@ -593,14 +593,15 @@ h1 span { color: #9bd17a; }
 @media (max-width: 430px) {
   .brand { font-size: 13px; }
   .brand-mark { width: 34px; height: 34px; }
-  .intro-card { padding: 10px 10px 6px; }
+  .intro-card { padding: 8px 10px 4px; }
   .eyebrow { font-size: 8px; }
-  h1 { margin: 6px 0 4px; font-size: clamp(22px, 6vw, 28px); }
+  h1 { margin: 4px 0 2px; font-size: clamp(22px, 6vw, 28px); }
   .intro-card p { display: none; }
-  .start-button { min-height: 34px; }
+  .level-select { gap: 5px; margin-bottom: 5px; }
+  .start-button { min-height: 32px; }
   .level-note { margin-top: 5px; font-size: 7px; }
-  .level-choice { min-height: 36px; }
-  .level-lock-status { margin-bottom: 5px; font-size: 7px; }
+  .level-choice { min-height: 30px; }
+  .level-lock-status { margin-bottom: 3px; font-size: 7px; }
   .panel-heading-icon { font-size: 22px; }
   .panel-heading strong { font-size: 9px; }
   .tower-info { gap: 2px; }

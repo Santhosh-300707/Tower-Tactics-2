@@ -71,6 +71,43 @@
         { x: 1020, y: 150, radius: 31 },
         { x: 540, y: 640, radius: 31 }
       ]
+    }),
+    darkforest: Object.freeze({
+      id: "darkforest",
+      name: "Dark Forest",
+      biome: "forest",
+      baseLabel: "SANCTUM",
+      width: 1280,
+      height: 720,
+      roadWidth: 76,
+      turnRadius: 40,
+      route: [
+        { x: -24, y: 620 },
+        { x: 160, y: 620 },
+        { x: 160, y: 450 },
+        { x: 360, y: 450 },
+        { x: 360, y: 585 },
+        { x: 570, y: 585 },
+        { x: 570, y: 360 },
+        { x: 840, y: 360 },
+        { x: 840, y: 140 },
+        { x: 1050, y: 140 },
+        { x: 1050, y: 300 },
+        { x: 1180, y: 300 }
+      ],
+      base: { x: 1140, y: 300 },
+      entrance: { x: 48, y: 620 },
+      exit: { x: 1180, y: 300 },
+      zones: [
+        { x: 80, y: 500, radius: 31 },
+        { x: 275, y: 520, radius: 31 },
+        { x: 270, y: 330, radius: 31 },
+        { x: 465, y: 500, radius: 31 },
+        { x: 690, y: 280, radius: 31 },
+        { x: 760, y: 450, radius: 31 },
+        { x: 1020, y: 550, radius: 31 },
+        { x: 1170, y: 100, radius: 31 }
+      ]
     })
   });
 
@@ -209,7 +246,14 @@
           { type: "rock", count: 24, minimum: 7, maximum: 14, roadClearance: 9 },
           { type: "ruin", count: 8, minimum: 12, maximum: 20, roadClearance: 20 }
         ]
-      : [
+      : map.biome === "forest"
+        ? [
+            { type: "tree", count: 34, minimum: 26, maximum: 38, roadClearance: 18 },
+            { type: "bush", count: 42, minimum: 9, maximum: 16, roadClearance: 11 },
+            { type: "rock", count: 25, minimum: 8, maximum: 15, roadClearance: 10 },
+            { type: "mystic", count: 18, minimum: 5, maximum: 9, roadClearance: 8 }
+          ]
+        : [
           { type: "tree", count: 22, minimum: 13, maximum: 19, roadClearance: 14 },
           { type: "bush", count: 43, minimum: 7, maximum: 11, roadClearance: 9 },
           { type: "rock", count: 25, minimum: 6, maximum: 12, roadClearance: 7 }
@@ -277,23 +321,28 @@
 
   function drawTerrain(context, map, decorations) {
     const desert = map.biome === "desert";
+    const forest = map.biome === "forest";
     const gradient = context.createLinearGradient(0, 0, 0, map.height);
-    gradient.addColorStop(0, desert ? "#dfbc78" : "#729b5b");
-    gradient.addColorStop(1, desert ? "#b9854d" : "#557b4d");
+    gradient.addColorStop(0, desert ? "#dfbc78" : forest ? "#294b36" : "#729b5b");
+    gradient.addColorStop(1, desert ? "#b9854d" : forest ? "#142c27" : "#557b4d");
     context.fillStyle = gradient;
     context.fillRect(0, 0, map.width, map.height);
 
-    context.fillStyle = desert ? "rgba(255, 237, 177, .13)" : "rgba(231, 236, 167, .07)";
+    context.fillStyle = desert
+      ? "rgba(255, 237, 177, .13)"
+      : forest ? "rgba(171, 210, 145, .09)" : "rgba(231, 236, 167, .07)";
     for (let x = 0; x < map.width; x += 48) {
       for (let y = 0; y < map.height; y += 48) {
         context.beginPath();
-        context.arc(x + 24, y + 24, desert ? 1.4 : 1, 0, Math.PI * 2);
+        context.arc(x + 24, y + 24, desert || forest ? 1.4 : 1, 0, Math.PI * 2);
         context.fill();
       }
     }
 
     context.save();
-    context.strokeStyle = desert ? "rgba(126, 87, 47, .2)" : "rgba(40, 77, 47, .28)";
+    context.strokeStyle = desert
+      ? "rgba(126, 87, 47, .2)"
+      : forest ? "rgba(139, 179, 119, .23)" : "rgba(40, 77, 47, .28)";
     context.lineWidth = 1.5;
     for (const tuft of decorations.tufts) {
       context.beginPath();
@@ -306,21 +355,26 @@
 
   function drawTree(context, prop) {
     const size = prop.size;
+    const forest = prop.biome === "forest";
     const green = prop.shade > 0.5;
-    context.fillStyle = "rgba(27, 49, 33, .28)";
+    context.fillStyle = forest ? "rgba(7, 18, 17, .38)" : "rgba(27, 49, 33, .28)";
     context.beginPath();
     context.ellipse(prop.x + 5, prop.y + size * 0.72, size * 0.9, size * 0.44, 0, 0, Math.PI * 2);
     context.fill();
 
     context.fillStyle = "#735c3f";
     context.fillRect(prop.x - size * 0.12, prop.y + size * 0.08, size * 0.24, size * 0.86);
-    context.fillStyle = green ? "#355d3c" : "#3e6841";
+    context.fillStyle = forest
+      ? green ? "#244733" : "#2d5239"
+      : green ? "#355d3c" : "#3e6841";
     context.beginPath();
     context.arc(prop.x, prop.y - size * 0.18, size * 0.72, 0, Math.PI * 2);
     context.arc(prop.x - size * 0.45, prop.y + size * 0.04, size * 0.48, 0, Math.PI * 2);
     context.arc(prop.x + size * 0.43, prop.y + size * 0.06, size * 0.5, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = green ? "rgba(151, 190, 100, .45)" : "rgba(174, 193, 104, .4)";
+    context.fillStyle = forest
+      ? green ? "rgba(122, 161, 98, .42)" : "rgba(155, 179, 105, .38)"
+      : green ? "rgba(151, 190, 100, .45)" : "rgba(174, 193, 104, .4)";
     context.beginPath();
     context.arc(prop.x - size * 0.2, prop.y - size * 0.33, size * 0.25, 0, Math.PI * 2);
     context.fill();
@@ -328,17 +382,20 @@
 
   function drawBush(context, prop) {
     const size = prop.size;
-    context.fillStyle = "rgba(28, 48, 31, .23)";
+    const forest = prop.biome === "forest";
+    context.fillStyle = forest ? "rgba(8, 20, 17, .34)" : "rgba(28, 48, 31, .23)";
     context.beginPath();
     context.ellipse(prop.x + 2, prop.y + size * 0.48, size * 1.15, size * 0.42, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = prop.shade > 0.5 ? "#476f43" : "#52794a";
+    context.fillStyle = forest
+      ? prop.shade > 0.5 ? "#31563b" : "#3a6140"
+      : prop.shade > 0.5 ? "#476f43" : "#52794a";
     context.beginPath();
     context.arc(prop.x - size * 0.45, prop.y, size * 0.62, 0, Math.PI * 2);
     context.arc(prop.x + size * 0.35, prop.y - size * 0.12, size * 0.72, 0, Math.PI * 2);
     context.arc(prop.x + size * 0.72, prop.y + size * 0.08, size * 0.45, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "rgba(184, 207, 123, .44)";
+    context.fillStyle = forest ? "rgba(161, 198, 122, .36)" : "rgba(184, 207, 123, .44)";
     context.beginPath();
     context.arc(prop.x + size * 0.15, prop.y - size * 0.35, size * 0.2, 0, Math.PI * 2);
     context.fill();
@@ -347,10 +404,14 @@
   function drawRock(context, prop) {
     const size = prop.size;
     const desert = prop.biome === "desert";
+    const forest = prop.biome === "forest";
     let rockColor;
     if (desert) rockColor = prop.shade > 0.5 ? "#8c7453" : "#a08a66";
+    else if (forest) rockColor = prop.shade > 0.5 ? "#535f51" : "#66705c";
     else rockColor = prop.shade > 0.5 ? "#777f69" : "#858773";
-    context.fillStyle = desert ? "rgba(88, 59, 34, .22)" : "rgba(27, 42, 34, .25)";
+    context.fillStyle = desert
+      ? "rgba(88, 59, 34, .22)"
+      : forest ? "rgba(7, 19, 17, .3)" : "rgba(27, 42, 34, .25)";
     context.beginPath();
     context.ellipse(prop.x + 2, prop.y + size * 0.56, size * 1.1, size * 0.45, 0, 0, Math.PI * 2);
     context.fill();
@@ -364,7 +425,9 @@
     context.lineTo(prop.x + size * 0.48, prop.y + size * 0.56);
     context.closePath();
     context.fill();
-    context.strokeStyle = desert ? "rgba(238, 213, 167, .5)" : "rgba(224, 224, 192, .42)";
+    context.strokeStyle = desert
+      ? "rgba(238, 213, 167, .5)"
+      : forest ? "rgba(175, 193, 151, .35)" : "rgba(224, 224, 192, .42)";
     context.lineWidth = 1.5;
     context.beginPath();
     context.moveTo(prop.x - size * 0.48, prop.y - size * 0.29);
@@ -438,6 +501,25 @@
     context.fillRect(prop.x + size * 0.54, prop.y - size * 0.38, size * 0.14, size * 0.56);
   }
 
+  function drawMystic(context, prop) {
+    const glow = prop.shade > 0.5 ? "#9bd48c" : "#7bc8a7";
+    context.fillStyle = prop.shade > 0.5 ? "rgba(155, 212, 140, .12)" : "rgba(123, 200, 167, .12)";
+    context.beginPath();
+    context.arc(prop.x, prop.y, prop.size * 1.8, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#526044";
+    context.fillRect(prop.x - 1, prop.y - prop.size * 0.2, 2, prop.size * 0.68);
+    context.fillStyle = glow;
+    for (let index = 0; index < 3; index += 1) {
+      const offsetX = (index - 1) * prop.size * 0.38;
+      const capY = prop.y - prop.size * (index === 1 ? 0.3 : 0.12);
+      context.beginPath();
+      context.ellipse(prop.x + offsetX, capY, prop.size * 0.22, prop.size * 0.13, 0, Math.PI, Math.PI * 2);
+      context.fill();
+    }
+  }
+
   function drawDecorations(context, decorations) {
     for (const prop of decorations.props) {
       if (prop.type === "tree") drawTree(context, prop);
@@ -445,32 +527,38 @@
       else if (prop.type === "cactus") drawCactus(context, prop);
       else if (prop.type === "dry-bush") drawDryBush(context, prop);
       else if (prop.type === "ruin") drawRuin(context, prop);
+      else if (prop.type === "mystic") drawMystic(context, prop);
       else drawRock(context, prop);
     }
   }
 
   function drawRoad(context, map) {
     const desert = map.biome === "desert";
+    const forest = map.biome === "forest";
     context.lineCap = "round";
     context.lineJoin = "round";
     traceRoundedRoute(context, map);
-    context.strokeStyle = desert ? "rgba(104, 72, 39, .32)" : "rgba(42, 52, 40, .28)";
+    context.strokeStyle = desert
+      ? "rgba(104, 72, 39, .32)"
+      : forest ? "rgba(7, 17, 15, .55)" : "rgba(42, 52, 40, .28)";
     context.lineWidth = map.roadWidth + 13;
     context.stroke();
 
     traceRoundedRoute(context, map);
-    context.strokeStyle = desert ? "#967447" : "#a78c61";
+    context.strokeStyle = desert ? "#967447" : forest ? "#615847" : "#a78c61";
     context.lineWidth = map.roadWidth;
     context.stroke();
 
     traceRoundedRoute(context, map);
-    context.strokeStyle = desert ? "#c9a56a" : "#cfb37e";
+    context.strokeStyle = desert ? "#c9a56a" : forest ? "#918268" : "#cfb37e";
     context.lineWidth = map.roadWidth - 9;
     context.stroke();
 
     traceRoundedRoute(context, map);
     context.setLineDash([7, 13]);
-    context.strokeStyle = desert ? "rgba(113, 79, 41, .32)" : "rgba(99, 78, 50, .29)";
+    context.strokeStyle = desert
+      ? "rgba(113, 79, 41, .32)"
+      : forest ? "rgba(204, 191, 157, .38)" : "rgba(99, 78, 50, .29)";
     context.lineWidth = 2;
     context.stroke();
     context.setLineDash([]);
@@ -478,18 +566,25 @@
 
   function drawPlacementZones(context, map) {
     const desert = map.biome === "desert";
+    const forest = map.biome === "forest";
     for (const zone of map.zones) {
-      context.fillStyle = desert ? "rgba(120, 80, 39, .2)" : "rgba(36, 76, 47, .18)";
+      context.fillStyle = desert
+        ? "rgba(120, 80, 39, .2)"
+        : forest ? "rgba(96, 155, 120, .16)" : "rgba(36, 76, 47, .18)";
       context.beginPath();
       context.arc(zone.x, zone.y, zone.radius, 0, Math.PI * 2);
       context.fill();
-      context.strokeStyle = desert ? "rgba(255, 227, 168, .8)" : "rgba(209, 232, 157, .76)";
+      context.strokeStyle = desert
+        ? "rgba(255, 227, 168, .8)"
+        : forest ? "rgba(168, 214, 174, .82)" : "rgba(209, 232, 157, .76)";
       context.lineWidth = 2;
       context.setLineDash([3, 5]);
       context.stroke();
       context.setLineDash([]);
 
-      context.strokeStyle = desert ? "rgba(255, 238, 198, .76)" : "rgba(227, 239, 191, .7)";
+      context.strokeStyle = desert
+        ? "rgba(255, 238, 198, .76)"
+        : forest ? "rgba(207, 228, 188, .74)" : "rgba(227, 239, 191, .7)";
       context.lineWidth = 1.5;
       context.beginPath();
       context.moveTo(zone.x - 6, zone.y - 2);
@@ -497,7 +592,7 @@
       context.moveTo(zone.x, zone.y - 8);
       context.lineTo(zone.x, zone.y + 4);
       context.stroke();
-      context.fillStyle = desert ? "#fff0c8" : "#e3efbf";
+      context.fillStyle = desert ? "#fff0c8" : forest ? "#d0e7c2" : "#e3efbf";
       context.font = "700 7px Consolas, monospace";
       context.textAlign = "center";
       context.fillText("BUILD", zone.x, zone.y + 18);
@@ -506,18 +601,21 @@
 
   function drawBase(context, map) {
     const desert = map.biome === "desert";
+    const forest = map.biome === "forest";
     context.save();
     context.translate(map.base.x, map.base.y);
-    context.fillStyle = desert ? "rgba(88, 59, 34, .3)" : "rgba(26, 47, 36, .34)";
+    context.fillStyle = desert
+      ? "rgba(88, 59, 34, .3)"
+      : forest ? "rgba(5, 14, 14, .45)" : "rgba(26, 47, 36, .34)";
     context.beginPath();
     context.ellipse(0, 22, 48, 31, 0, 0, Math.PI * 2);
     context.fill();
 
-    context.fillStyle = desert ? "#806244" : "#76654d";
+    context.fillStyle = desert ? "#806244" : forest ? "#394b3d" : "#76654d";
     context.fillRect(-38, -22, 76, 49);
-    context.fillStyle = desert ? "#c7a46d" : "#d0b782";
+    context.fillStyle = desert ? "#c7a46d" : forest ? "#71816a" : "#d0b782";
     context.fillRect(-31, -17, 62, 43);
-    context.fillStyle = desert ? "#9a6746" : "#8c5a45";
+    context.fillStyle = desert ? "#9a6746" : forest ? "#4b5c45" : "#8c5a45";
     context.beginPath();
     context.moveTo(-42, -17);
     context.lineTo(0, -47);
@@ -525,10 +623,10 @@
     context.closePath();
     context.fill();
 
-    context.fillStyle = desert ? "#68533d" : "#43584a";
+    context.fillStyle = desert ? "#68533d" : forest ? "#29352e" : "#43584a";
     context.fillRect(-25, -5, 11, 11);
     context.fillRect(14, -5, 11, 11);
-    context.fillStyle = desert ? "#dbc18d" : "#d8bf8d";
+    context.fillStyle = desert ? "#dbc18d" : forest ? "#b5c49e" : "#d8bf8d";
     context.fillRect(-9, 0, 18, 27);
     context.fillStyle = "#f0e2bd";
     context.font = "700 12px Consolas, monospace";
@@ -539,9 +637,12 @@
 
   function drawMarkers(context, map) {
     const desert = map.biome === "desert";
+    const forest = map.biome === "forest";
     const entryLabelX = Math.max(14, Math.min(map.width - 86, map.entrance.x - 28));
     const entryLabelY = Math.max(14, map.entrance.y - map.roadWidth / 2 - 25);
-    context.fillStyle = desert ? "rgba(77, 54, 34, .9)" : "rgba(28, 47, 36, .86)";
+    context.fillStyle = desert
+      ? "rgba(77, 54, 34, .9)"
+      : forest ? "rgba(11, 26, 22, .92)" : "rgba(28, 47, 36, .86)";
     context.fillRect(entryLabelX, entryLabelY, 72, 22);
     context.fillStyle = "#edc66e";
     context.fillRect(entryLabelX + 6, entryLabelY + 6, 3, 10);
@@ -564,7 +665,7 @@
     context.moveTo(map.exit.x, map.exit.y - 31);
     context.lineTo(map.exit.x, map.exit.y - 5);
     context.stroke();
-    context.fillStyle = "#83d1b3";
+    context.fillStyle = forest ? "#a4dbad" : "#83d1b3";
     context.beginPath();
     context.moveTo(map.exit.x, map.exit.y - 30);
     context.lineTo(map.exit.x + 16, map.exit.y - 24);
@@ -579,11 +680,16 @@
 
   function drawBoundary(context, map) {
     const desert = map.biome === "desert";
-    context.strokeStyle = desert ? "rgba(99, 68, 38, .58)" : "rgba(34, 57, 42, .55)";
+    const forest = map.biome === "forest";
+    context.strokeStyle = desert
+      ? "rgba(99, 68, 38, .58)"
+      : forest ? "rgba(9, 25, 21, .8)" : "rgba(34, 57, 42, .55)";
     context.lineWidth = 2;
     context.strokeRect(13, 13, map.width - 26, map.height - 26);
 
-    context.strokeStyle = desert ? "rgba(255, 227, 168, .7)" : "rgba(237, 232, 183, .6)";
+    context.strokeStyle = desert
+      ? "rgba(255, 227, 168, .7)"
+      : forest ? "rgba(168, 214, 174, .52)" : "rgba(237, 232, 183, .6)";
     context.lineWidth = 1;
     for (let x = 18; x < map.width; x += 80) {
       context.beginPath();

@@ -31,7 +31,7 @@ const levelNameLabel = document.querySelector("#level-name");
 const levelNote = document.querySelector("#level-note");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteDescription = document.querySelector("#level-complete-description");
-const level3Status = document.querySelector("#level-3-status");
+const level4Status = document.querySelector("#level-4-status");
 const livesLabel = document.querySelector("#lives");
 const rewardNotifications = document.querySelector("#reward-notifications");
 const mapNameLabel = document.querySelector("#map-name");
@@ -126,9 +126,9 @@ function updateLevelSelection() {
       : unlocked ? "UNLOCKED · COMING SOON" : "LOCKED";
   });
 
-  level3Status.textContent = levelProgression.isUnlocked(3)
-    ? "LEVEL 3 UNLOCKED · COMING SOON"
-    : "LEVEL 3 · LOCKED UNTIL LEVEL 2 IS COMPLETE";
+  level4Status.textContent = levelProgression.isUnlocked(4)
+    ? "LEVEL 4 UNLOCKED · COMING SOON"
+    : "LEVEL 4 · LOCKED UNTIL LEVEL 3 IS COMPLETE";
 }
 
 function updateCompletionActions() {
