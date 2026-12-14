@@ -134,6 +134,8 @@ canvas {
   aspect-ratio: 16 / 9;
 }
 
+#battlefield { touch-action: none; }
+
 .intro-overlay {
   position: absolute;
   z-index: 3;
@@ -260,13 +262,17 @@ h1 span { color: #9bd17a; }
 }
 
 .tower-picker {
-  display: flex;
+  display: grid;
+  grid-template-columns: 135px auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
 }
 
 .panel-heading {
   display: flex;
+  grid-column: 1;
+  grid-row: 1 / 3;
   min-width: 133px;
   align-items: center;
   gap: 10px;
@@ -276,7 +282,20 @@ h1 span { color: #9bd17a; }
 .panel-heading strong, .panel-heading small { display: block; }
 .panel-heading strong { color: #e0e9e1; font-size: 10px; letter-spacing: 1px; }
 .panel-heading small { margin-top: 4px; color: #899891; font-size: 10px; }
-.tower-options { display: flex; gap: 8px; }
+.tower-options { display: flex; grid-column: 2; grid-row: 1; gap: 8px; }
+
+.tower-info {
+  display: grid;
+  grid-column: 2;
+  grid-row: 2;
+  gap: 3px;
+  min-height: 27px;
+  color: #c9d6cb;
+  font-size: 10px;
+}
+
+.tower-info strong { color: #a9d68b; font-size: 10px; }
+.tower-info small { color: #8c9c93; font-size: 9px; }
 
 .tower-button {
   display: grid;
@@ -367,10 +386,11 @@ h1 span { color: #9bd17a; }
 
 @media (max-width: 980px) {
   .control-panel { flex-direction: column; align-items: stretch; gap: 13px; padding: 12px; }
-  .tower-picker { flex-direction: column; align-items: stretch; gap: 9px; }
-  .panel-heading { min-width: 0; justify-content: center; }
+  .tower-picker { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+  .panel-heading { grid-column: auto; grid-row: auto; min-width: 0; justify-content: center; }
   .panel-heading small { font-size: 9px; }
   .tower-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tower-info { grid-column: auto; grid-row: auto; min-height: 0; text-align: center; }
   .tower-button {
     grid-template-columns: 1fr;
     grid-template-rows: 34px 15px 13px;
@@ -414,6 +434,9 @@ h1 span { color: #9bd17a; }
   .level-note { margin-top: 7px; font-size: 7px; }
   .panel-heading-icon { font-size: 22px; }
   .panel-heading strong { font-size: 9px; }
+  .tower-info { gap: 2px; }
+  .tower-info strong { font-size: 9px; }
+  .tower-info small { font-size: 8px; }
   .tower-options { gap: 5px; }
   .tower-button { padding: 5px 2px; }
   .tower-preview { width: 30px; height: 30px; }

@@ -9,6 +9,7 @@
       attackRange: 155,
       attackSpeed: 1.2,
       projectileSpeed: 420,
+      placementRadius: 18,
       color: "#91c978",
       accent: "#d8bf8d"
     }),
@@ -19,6 +20,7 @@
       attackRange: 126,
       attackSpeed: 0.55,
       projectileSpeed: 280,
+      placementRadius: 22,
       color: "#d79568",
       accent: "#d0b782"
     }),
@@ -29,6 +31,7 @@
       attackRange: 142,
       attackSpeed: 2,
       projectileSpeed: 650,
+      placementRadius: 18,
       color: "#9b82df",
       accent: "#7edccc"
     })

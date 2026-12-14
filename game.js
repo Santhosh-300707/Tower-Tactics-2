@@ -3,6 +3,12 @@ const context = canvas.getContext("2d");
 const mapRenderer = window.TowerTacticsMap.createRenderer("greenridge");
 const towerTypeDefinitions = window.TowerTacticsTowerData.types;
 const towerSystem = window.TowerTacticsTowers.createTowerSystem();
+const placementSystem = window.TowerTacticsPlacement.createPlacementSystem(
+  mapRenderer.map,
+  mapRenderer.path,
+  towerSystem,
+  towerTypeDefinitions
+);
 const introOverlay = document.querySelector("#intro-overlay");
 const pauseOverlay = document.querySelector("#pause-overlay");
 const startButton = document.querySelector("#start-button");
@@ -12,6 +18,8 @@ const speedButton = document.querySelector("#speed-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
+const towerInfoName = document.querySelector("#tower-info-name");
+const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
 
 const enemyTypeOrder = ["basic", "fast", "basic", "heavy", "fast", "basic", "heavy", "basic"];
@@ -23,6 +31,8 @@ const gameState = {
   finished: false,
   speed: 1,
   selectedTower: "archer",
+  selectedTowerId: null,
+  pointer: null,
   coins: 130,
   enemiesToSpawn: 0,
   spawnTimer: 0,
@@ -49,6 +59,62 @@ function drawBattlefield() {
   mapRenderer.draw(context);
   enemySystem.draw(context);
   towerSystem.render(context);
+  drawSelectedTower();
+  drawPlacementPreview();
+}
+
+function drawSelectedTower() {
+  if (!gameState.selectedTowerId) return;
+  const tower = towerSystem.getTowers().find((item) => item.id === gameState.selectedTowerId);
+  if (!tower) return;
+
+  context.beginPath();
+  context.arc(tower.position.x, tower.position.y, tower.attackRange, 0, Math.PI * 2);
+  context.fillStyle = "rgba(238, 216, 125, .06)";
+  context.fill();
+  context.strokeStyle = "rgba(238, 216, 125, .72)";
+  context.setLineDash([6, 8]);
+  context.lineWidth = 2;
+  context.stroke();
+  context.setLineDash([]);
+
+  context.beginPath();
+  context.arc(tower.position.x, tower.position.y, tower.radius + 5, 0, Math.PI * 2);
+  context.strokeStyle = "#f0d47a";
+  context.lineWidth = 3;
+  context.stroke();
+}
+
+function drawPlacementPreview() {
+  if (!gameState.started || gameState.paused || gameState.finished || !gameState.selectedTower || !gameState.pointer) return;
+  const preview = placementSystem.preview(
+    gameState.selectedTower,
+    gameState.pointer.x,
+    gameState.pointer.y,
+    gameState.coins
+  );
+  const definition = towerTypeDefinitions[gameState.selectedTower];
+  const color = preview.valid ? "#98df9a" : "#f18474";
+
+  context.save();
+  context.beginPath();
+  context.arc(preview.position.x, preview.position.y, preview.range, 0, Math.PI * 2);
+  context.fillStyle = preview.valid ? "rgba(123, 224, 152, .08)" : "rgba(241, 132, 116, .08)";
+  context.fill();
+  context.strokeStyle = preview.valid ? "rgba(123, 224, 152, .48)" : "rgba(241, 132, 116, .48)";
+  context.setLineDash([7, 9]);
+  context.lineWidth = 2;
+  context.stroke();
+  context.setLineDash([]);
+  context.beginPath();
+  context.arc(preview.position.x, preview.position.y, definition.placementRadius + 6, 0, Math.PI * 2);
+  context.fillStyle = preview.valid ? "rgba(123, 224, 152, .15)" : "rgba(241, 132, 116, .15)";
+  context.fill();
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.stroke();
+  towerSystem.renderPreview(context, gameState.selectedTower, preview.position.x, preview.position.y, 1, 0.6);
+  context.restore();
 }
 
 function updateBattle(deltaSeconds) {
@@ -87,15 +153,100 @@ function animate(timestamp) {
 
 function updateTowerSelection(selectedType) {
   gameState.selectedTower = selectedType;
+  gameState.selectedTowerId = null;
   towerButtons.forEach((button) => {
     const selected = button.dataset.tower === selectedType;
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
+  updateTowerInfo(towerTypeDefinitions[selectedType]);
   const towerName = towerTypeDefinitions[selectedType].name.toUpperCase();
   statusLabel.textContent = gameState.started
     ? `${towerName} SELECTED · READY`
     : `${towerName} SELECTED · AWAITING ORDERS`;
+  drawBattlefield();
+}
+
+function updateTowerInfo(tower) {
+  towerInfoName.textContent = tower.name;
+  towerInfoStats.textContent =
+    `Damage ${tower.damage} · Range ${tower.attackRange} · Attack ${tower.attackSpeed}/s · Level ${tower.upgradeLevel || 1}`;
+}
+
+function setSelectedTowerId(towerId) {
+  const tower = towerSystem.getTowers().find((item) => item.id === towerId);
+  if (!tower) return;
+
+  if (gameState.selectedTowerId === towerId) {
+    gameState.selectedTowerId = null;
+    gameState.selectedTower = null;
+    towerButtons.forEach((button) => {
+      button.classList.remove("selected");
+      button.setAttribute("aria-pressed", "false");
+    });
+    towerInfoName.textContent = "No tower selected";
+    towerInfoStats.textContent = "Choose a tower to view its stats.";
+    statusLabel.textContent = "TOWER DESELECTED · SELECT A TOWER TO BUILD";
+  } else {
+    gameState.selectedTowerId = tower.id;
+    gameState.selectedTower = null;
+    towerButtons.forEach((button) => {
+      button.classList.remove("selected");
+      button.setAttribute("aria-pressed", "false");
+    });
+    updateTowerInfo(tower);
+    statusLabel.textContent = `${tower.name.toUpperCase()} SELECTED · LV ${tower.upgradeLevel}`;
+  }
+  drawBattlefield();
+}
+
+function canvasPosition(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - bounds.left) * (mapRenderer.map.width / bounds.width),
+    y: (event.clientY - bounds.top) * (mapRenderer.map.height / bounds.height)
+  };
+}
+
+function handleBattlefieldPointerDown(event) {
+  if (!gameState.started || gameState.paused || gameState.finished) return;
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  const point = canvasPosition(event);
+  gameState.pointer = point;
+
+  const tower = towerSystem.getTowers().find((item) => {
+    return Math.hypot(item.position.x - point.x, item.position.y - point.y) <= item.radius + 10;
+  });
+  if (tower) {
+    setSelectedTowerId(tower.id);
+    return;
+  }
+  if (!gameState.selectedTower) {
+    statusLabel.textContent = "SELECT A TOWER BEFORE PLACING";
+    drawBattlefield();
+    return;
+  }
+
+  const result = placementSystem.place(gameState.selectedTower, point.x, point.y, gameState.coins);
+  if (!result.placed) {
+    const messages = {
+      "outside-build-zone": "PLACE TOWERS INSIDE A BUILD ZONE",
+      "outside-battlefield": "THAT POSITION IS OUTSIDE THE BATTLEFIELD",
+      road: "TOWERS CANNOT BLOCK THE ENEMY ROAD",
+      occupied: "THAT SPACE IS ALREADY OCCUPIED",
+      "insufficient-coins": "NOT ENOUGH COINS FOR THIS TOWER"
+    };
+    statusLabel.textContent = messages[result.reason] || "CANNOT PLACE TOWER HERE";
+    drawBattlefield();
+    return;
+  }
+
+  gameState.coins -= result.cost;
+  coinsLabel.textContent = String(gameState.coins);
+  updateTowerInfo(result.tower);
+  statusLabel.textContent = `${result.tower.name.toUpperCase()} BUILT · −${result.cost} COINS`;
+  drawBattlefield();
 }
 
 function initializeTowerPreviews() {
@@ -130,6 +281,8 @@ function startGame() {
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
+  gameState.selectedTowerId = null;
+  gameState.pointer = null;
   introOverlay.classList.add("is-hidden");
   pauseOverlay.classList.add("is-hidden");
   pauseButton.disabled = false;
@@ -152,6 +305,8 @@ function resetGame() {
   gameState.escapedEnemies = 0;
   gameState.defeatedEnemies = 0;
   gameState.lastFrameTime = null;
+  gameState.selectedTowerId = null;
+  gameState.pointer = null;
   enemySystem.clear();
   towerSystem.clear();
   coinsLabel.textContent = String(gameState.coins);
@@ -198,6 +353,15 @@ towerButtons.forEach((button) => {
   button.addEventListener("click", () => updateTowerSelection(button.dataset.tower));
 });
 
+canvas.addEventListener("pointermove", (event) => {
+  gameState.pointer = canvasPosition(event);
+  drawBattlefield();
+});
+canvas.addEventListener("pointerleave", () => {
+  gameState.pointer = null;
+  drawBattlefield();
+});
+canvas.addEventListener("pointerdown", handleBattlefieldPointerDown);
 window.addEventListener("resize", drawBattlefield);
 initializeTowerPreviews();
 drawBattlefield();

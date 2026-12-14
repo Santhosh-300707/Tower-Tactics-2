@@ -172,6 +172,7 @@
         attackRange: definition.attackRange,
         attackSpeed: definition.attackSpeed,
         projectileSpeed: definition.projectileSpeed,
+        radius: definition.placementRadius,
         upgradeLevel: 1,
         position: { x: position.x, y: position.y },
         attackAnimation: 0
@@ -217,8 +218,11 @@
       }
     }
 
-    function renderPreview(context, type, x, y, scale) {
+    function renderPreview(context, type, x, y, scale, opacity) {
+      context.save();
+      context.globalAlpha = opacity === undefined ? 1 : opacity;
       drawTowerSprite(context, type, x, y, scale, 0);
+      context.restore();
     }
 
     function clear() {
