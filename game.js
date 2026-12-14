@@ -31,7 +31,11 @@ const levelNameLabel = document.querySelector("#level-name");
 const levelNote = document.querySelector("#level-note");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteDescription = document.querySelector("#level-complete-description");
-const level4Status = document.querySelector("#level-4-status");
+const level5Status = document.querySelector("#level-5-status");
+const bossHealthPanel = document.querySelector("#boss-health-panel");
+const bossHealthValue = document.querySelector("#boss-health-value");
+const bossHealthTrack = document.querySelector("#boss-health-track");
+const bossHealthProgress = document.querySelector("#boss-health-progress");
 const livesLabel = document.querySelector("#lives");
 const rewardNotifications = document.querySelector("#reward-notifications");
 const mapNameLabel = document.querySelector("#map-name");
@@ -126,9 +130,9 @@ function updateLevelSelection() {
       : unlocked ? "UNLOCKED · COMING SOON" : "LOCKED";
   });
 
-  level4Status.textContent = levelProgression.isUnlocked(4)
-    ? "LEVEL 4 UNLOCKED · COMING SOON"
-    : "LEVEL 4 · LOCKED UNTIL LEVEL 3 IS COMPLETE";
+  level5Status.textContent = levelProgression.isUnlocked(5)
+    ? "LEVEL 5 UNLOCKED · COMING SOON"
+    : "LEVEL 5 · LOCKED UNTIL LEVEL 4 IS COMPLETE";
 }
 
 function updateCompletionActions() {
@@ -202,8 +206,12 @@ function createLevelSystems() {
       statusLabel.textContent = `WAVE ${wave.number} STARTED · ${enemyTotal} ENEMIES`;
       waveMessageLabel.textContent = `WAVE ${wave.number} IN PROGRESS`;
       showRewardNotification({
-        title: `WAVE ${wave.number} STARTED`,
-        message: `${enemyTotal} ENEMIES ENTERING THE FIELD`,
+        title: wave.groups.some((group) => group.type === "boss")
+          ? "FINAL BOSS APPROACHING"
+          : `WAVE ${wave.number} STARTED`,
+        message: wave.groups.some((group) => group.type === "boss")
+          ? "THE FROST KING HAS AWAKENED"
+          : `${enemyTotal} ENEMIES ENTERING THE FIELD`,
         type: "started"
       });
       updateWaveDisplay();
@@ -367,6 +375,7 @@ function updateBattle(deltaSeconds) {
   gameState.escapedEnemies += escapedThisUpdate;
   combatSystem.update(scaledDelta);
   waveSystem.update(scaledDelta, enemySystem.activeCount);
+  updateBossHealthDisplay();
   updateWaveDisplay();
   if (escapedThisUpdate > 0) {
     gameState.lives = Math.max(0, gameState.lives - escapedThisUpdate);
@@ -387,6 +396,21 @@ function updateBattle(deltaSeconds) {
     levelCompleteCoins.textContent = gameState.coins.toLocaleString();
     levelCompleteOverlay.classList.remove("is-hidden");
   }
+}
+
+function updateBossHealthDisplay() {
+  const boss = enemySystem.getBossStatus();
+  const visible = gameState.level === 4 && boss !== null;
+  bossHealthPanel.classList.toggle("is-hidden", !visible);
+  if (!visible) return;
+
+  const currentHealth = Math.ceil(boss.health);
+  const maximumHealth = Math.ceil(boss.maxHealth);
+  const percentage = Math.max(0, Math.min(100, (boss.health / boss.maxHealth) * 100));
+  bossHealthValue.textContent = currentHealth.toLocaleString();
+  bossHealthProgress.style.width = `${percentage}%`;
+  bossHealthTrack.setAttribute("aria-valuemax", String(maximumHealth));
+  bossHealthTrack.setAttribute("aria-valuenow", String(currentHealth));
 }
 
 function animate(timestamp) {
@@ -515,12 +539,15 @@ function handleEnemyDefeated(enemy) {
   const reward = rewardSystem.awardEnemy(enemy);
   if (!reward.awarded) return;
   gameState.defeatedEnemies += 1;
-  statusLabel.textContent = `${enemy.type.toUpperCase()} DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`;
+  statusLabel.textContent = enemy.type === "boss"
+    ? `FROST KING DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`
+    : `${enemy.type.toUpperCase()} DEFEATED · +${reward.coins} COINS · +${reward.score} SCORE`;
 }
 
 function startGame() {
   if (gameState.started) return;
   enemySystem.clear();
+  updateBossHealthDisplay();
   combatSystem.clear();
   waveSystem.reset();
   clearRewardNotifications();
@@ -561,6 +588,7 @@ function resetGame() {
   gameState.selectedTowerId = null;
   gameState.pointer = null;
   enemySystem.clear();
+  updateBossHealthDisplay();
   combatSystem.clear();
   towerSystem.clear();
   waveSystem.reset();

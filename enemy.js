@@ -25,6 +25,14 @@
       reward: 24,
       radius: 16,
       color: "#737b83"
+    }),
+    boss: Object.freeze({
+      health: 1000,
+      speed: 27,
+      resistance: 0.24,
+      reward: 180,
+      radius: 27,
+      color: "#82c9dc"
     })
   });
 
@@ -304,10 +312,76 @@
       context.fill();
     }
 
+    function drawBoss(context, enemy, stride) {
+      const pulse = 0.5 + Math.sin(enemy.age * 4) * 0.08;
+      context.save();
+      context.globalAlpha = pulse;
+      context.strokeStyle = "#9cecff";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, enemy.radius + 8 + Math.sin(enemy.age * 5) * 2, 0, Math.PI * 2);
+      context.stroke();
+      context.restore();
+
+      context.fillStyle = "#304e62";
+      context.fillRect(-13, 15 + stride * 0.35, 9, 13);
+      context.fillRect(6, 15 - stride * 0.35, 9, 13);
+      context.fillStyle = "#416b80";
+      context.beginPath();
+      context.ellipse(0, 4, 23, 21, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = enemy.color;
+      context.beginPath();
+      context.ellipse(0, 1, 19, 18, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#d9f7ff";
+      context.beginPath();
+      context.moveTo(-17, -8);
+      context.lineTo(-23, -25);
+      context.lineTo(-8, -16);
+      context.lineTo(0, -31);
+      context.lineTo(8, -16);
+      context.lineTo(23, -25);
+      context.lineTo(17, -7);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#527e95";
+      context.beginPath();
+      context.moveTo(-12, -8);
+      context.lineTo(-18, -17);
+      context.lineTo(-7, -13);
+      context.lineTo(0, -24);
+      context.lineTo(7, -13);
+      context.lineTo(18, -17);
+      context.lineTo(12, -7);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#b5f6ff";
+      context.fillRect(-11, -3, 5, 3);
+      context.fillRect(6, -3, 5, 3);
+      context.fillStyle = "#e9fbff";
+      context.beginPath();
+      context.moveTo(-19, 4);
+      context.lineTo(-29, 1);
+      context.lineTo(-24, 17);
+      context.lineTo(-15, 15);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#31586d";
+      context.beginPath();
+      context.moveTo(13, 1);
+      context.lineTo(24, 4);
+      context.lineTo(21, 19);
+      context.lineTo(11, 16);
+      context.closePath();
+      context.fill();
+    }
+
     function drawEnemy(context, enemy) {
       const position = path.sample(enemy.distance);
       const healthRatio = enemy.health / enemy.maxHealth;
-      const barWidth = enemy.type === "heavy" ? 40 : 34;
+      const barWidth = enemy.type === "boss" ? 88 : enemy.type === "heavy" ? 40 : 34;
+      const barHeight = enemy.type === "boss" ? 8 : 5;
       const bob = Math.sin(enemy.age * 10) * 1.4;
       const stride = Math.sin(enemy.age * 13) * 2.4;
 
@@ -319,14 +393,17 @@
       context.fill();
 
       context.fillStyle = "rgba(38, 42, 34, .82)";
-      context.fillRect(-barWidth / 2, -enemy.radius - 14, barWidth, 5);
-      context.fillStyle = healthRatio > 0.6 ? "#8bd283" : healthRatio > 0.3 ? "#e5c365" : "#e97168";
-      context.fillRect(-barWidth / 2 + 1, -enemy.radius - 13, (barWidth - 2) * healthRatio, 3);
+      context.fillRect(-barWidth / 2, -enemy.radius - 17, barWidth, barHeight);
+      context.fillStyle = enemy.type === "boss"
+        ? healthRatio > 0.5 ? "#83e6f4" : "#f08c83"
+        : healthRatio > 0.6 ? "#8bd283" : healthRatio > 0.3 ? "#e5c365" : "#e97168";
+      context.fillRect(-barWidth / 2 + 1, -enemy.radius - 16, (barWidth - 2) * healthRatio, barHeight - 2);
 
       context.translate(0, bob);
       context.rotate(position.angle);
       if (enemy.type === "fast") drawFast(context, enemy, stride);
       else if (enemy.type === "heavy") drawHeavy(context, enemy, stride);
+      else if (enemy.type === "boss") drawBoss(context, enemy, stride);
       else drawBasic(context, enemy, stride);
       context.restore();
     }
@@ -433,6 +510,15 @@
       });
     }
 
+    function getBossStatus() {
+      const boss = enemies.find((enemy) => enemy.type === "boss");
+      if (!boss) return null;
+      return Object.freeze({
+        health: boss.health,
+        maxHealth: boss.maxHealth
+      });
+    }
+
     function clear() {
       enemies.length = 0;
       hitEffects.length = 0;
@@ -448,6 +534,7 @@
       draw,
       clear,
       getActiveEnemies,
+      getBossStatus,
       get visualEffectCount() {
         return hitEffects.length + damageNumbers.length + defeatEffects.length;
       },

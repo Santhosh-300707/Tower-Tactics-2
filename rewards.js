@@ -4,9 +4,11 @@
   const enemyScores = Object.freeze({
     basic: 100,
     fast: 150,
-    heavy: 300
+    heavy: 300,
+    boss: 2500
   });
   const HEAVY_BONUS_COINS = 10;
+  const BOSS_BONUS_COINS = 100;
   const LEVEL_COMPLETION_COINS = 100;
   const LEVEL_COMPLETION_SCORE = 1000;
 
@@ -89,11 +91,15 @@
       if (!Number.isFinite(enemy.reward) || enemy.reward < 0 || scoreValue === undefined) {
         throw new TypeError("Enemy reward data is invalid.");
       }
-      const bonusCoins = enemy.type === "heavy" ? HEAVY_BONUS_COINS : 0;
+      const bonusCoins = enemy.type === "boss"
+        ? BOSS_BONUS_COINS
+        : enemy.type === "heavy" ? HEAVY_BONUS_COINS : 0;
       const totalCoins = enemy.reward + bonusCoins;
       awardedEnemies.add(enemy.id);
       grant(totalCoins, scoreValue, "enemy-defeated");
-      const bonusText = bonusCoins > 0 ? ` · +${bonusCoins} HEAVY BONUS` : "";
+      const bonusText = enemy.type === "boss"
+        ? ` · +${bonusCoins} BOSS BONUS`
+        : bonusCoins > 0 ? ` · +${bonusCoins} HEAVY BONUS` : "";
       notify(
         `+${totalCoins} COINS`,
         `${enemy.type.toUpperCase()} DEFEATED · +${scoreValue} SCORE${bonusText}`,

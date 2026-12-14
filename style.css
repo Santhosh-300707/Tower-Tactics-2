@@ -160,6 +160,29 @@ canvas {
   line-height: normal;
 }
 
+.boss-health-panel {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  left: 50%;
+  display: grid;
+  width: min(390px, calc(100% - 32px));
+  gap: 5px;
+  padding: 9px 13px;
+  border: 1px solid rgba(148, 222, 241, .7);
+  border-radius: 8px;
+  background: rgba(22, 43, 57, .94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  line-height: normal;
+  transform: translateX(-50%);
+}
+
+.boss-health-panel.is-hidden { display: none; }
+.boss-health-heading { display: flex; justify-content: space-between; gap: 12px; color: #e9faff; font: 700 10px Consolas, "Courier New", monospace; letter-spacing: .8px; }
+.boss-health-heading > span { color: #b7dce7; }
+.boss-health-track { height: 9px; overflow: hidden; border: 1px solid rgba(194, 238, 248, .5); border-radius: 999px; background: #243947; }
+.boss-health-track > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #62c6df, #b5f4fb); transition: width .12s linear; }
+
 .reward-toast {
   display: grid;
   gap: 3px;
@@ -346,7 +369,7 @@ h1 {
 h1 span { color: #9bd17a; }
 .intro-card p { margin: 17px 0 22px; color: #b9c6bf; font-size: 14px; }
 
-.level-select { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.level-select { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
 .level-choice {
   display: grid;
   min-height: 48px;
@@ -362,7 +385,7 @@ h1 span { color: #9bd17a; }
   transition: border-color .16s ease, background .16s ease, transform .16s ease;
 }
 .level-choice strong { font: 800 10px Consolas, "Courier New", monospace; letter-spacing: .6px; }
-.level-choice small { color: #9baaa1; font: 8px Consolas, "Courier New", monospace; line-height: 1.25; }
+.level-choice small { color: #9baaa1; font: 7px Consolas, "Courier New", monospace; line-height: 1.2; }
 .level-choice:hover:not(:disabled) { transform: translateY(-1px); border-color: #8ebc75; }
 .level-choice.selected { border-color: #9dca7f; background: #293d33; }
 .level-choice:disabled { cursor: not-allowed; opacity: .58; }
@@ -588,6 +611,7 @@ h1 span { color: #9bd17a; }
   .start-button { min-height: 36px; }
   .level-note { margin-top: 9px; font-size: 8px; }
   .level-choice { min-height: 42px; }
+  .boss-health-panel { top: 54px; }
 }
 
 @media (max-width: 430px) {
@@ -600,7 +624,9 @@ h1 span { color: #9bd17a; }
   .level-select { gap: 5px; margin-bottom: 5px; }
   .start-button { min-height: 32px; }
   .level-note { margin-top: 5px; font-size: 7px; }
-  .level-choice { min-height: 30px; }
+  .level-choice { min-height: 30px; gap: 2px; padding: 3px 1px; }
+  .level-choice strong { font-size: 9px; }
+  .level-choice small { font-size: 6px; line-height: 1; }
   .level-lock-status { margin-bottom: 3px; font-size: 7px; }
   .panel-heading-icon { font-size: 22px; }
   .panel-heading strong { font-size: 9px; }
