@@ -28,6 +28,13 @@
     })
   });
 
+  const damageColors = Object.freeze({
+    archer: "#fff0bd",
+    cannon: "#ffc16e",
+    magic: "#8ef1db",
+    generic: "#f4e3b2"
+  });
+
   function createEnemySystem(path, hooks) {
     if (!path || typeof path.sample !== "function" || !Number.isFinite(path.length)) {
       throw new TypeError("Enemy movement requires a valid battlefield path.");
@@ -39,8 +46,55 @@
     }
 
     const enemies = [];
+    const hitEffects = [];
+    const damageNumbers = [];
+    const defeatEffects = [];
     let nextId = 1;
     let escapedCount = 0;
+
+    function advanceEffectList(effects, deltaSeconds) {
+      for (let index = effects.length - 1; index >= 0; index -= 1) {
+        effects[index].elapsed += deltaSeconds;
+        if (effects[index].elapsed >= effects[index].duration) effects.splice(index, 1);
+      }
+    }
+
+    function advanceEffects(deltaSeconds) {
+      advanceEffectList(hitEffects, deltaSeconds);
+      advanceEffectList(damageNumbers, deltaSeconds);
+      advanceEffectList(defeatEffects, deltaSeconds);
+    }
+
+    function addDamageFeedback(enemy, damage, damageType, position) {
+      const color = damageColors[damageType] || damageColors.generic;
+      hitEffects.push({
+        x: position.x,
+        y: position.y,
+        radius: enemy.radius,
+        color,
+        elapsed: 0,
+        duration: 0.24
+      });
+      damageNumbers.push({
+        x: position.x,
+        y: position.y - enemy.radius - 16,
+        text: `-${Math.round(damage)}`,
+        color,
+        elapsed: 0,
+        duration: 0.72
+      });
+    }
+
+    function addDefeatEffect(enemy, position) {
+      defeatEffects.push({
+        x: position.x,
+        y: position.y,
+        radius: enemy.radius,
+        color: enemy.color,
+        elapsed: 0,
+        duration: 0.48
+      });
+    }
 
     function spawn(type) {
       const definition = enemyTypes[type];
@@ -81,10 +135,11 @@
           escapedThisUpdate += 1;
         }
       }
+      advanceEffects(deltaSeconds);
       return escapedThisUpdate;
     }
 
-    function damage(enemyId, rawDamage) {
+    function damage(enemyId, rawDamage, damageType) {
       if (!Number.isFinite(rawDamage) || rawDamage <= 0) {
         throw new RangeError("Enemy damage must be a positive number.");
       }
@@ -95,12 +150,15 @@
       }
 
       const enemy = enemies[index];
+      const position = path.sample(enemy.distance);
       const appliedDamage = Math.min(enemy.health, rawDamage * (1 - enemy.resistance));
       enemy.health = Math.max(0, enemy.health - appliedDamage);
+      addDamageFeedback(enemy, appliedDamage, damageType, position);
       const defeated = enemy.health === 0;
       let coinsAwarded = 0;
 
       if (defeated) {
+        addDefeatEffect(enemy, position);
         enemies.splice(index, 1);
         if (!enemy.rewarded) {
           enemy.rewarded = true;
@@ -264,8 +322,87 @@
       context.restore();
     }
 
+    function drawHitEffects(context) {
+      for (const effect of hitEffects) {
+        const progress = effect.elapsed / effect.duration;
+        const alpha = 1 - progress;
+        context.save();
+        context.globalAlpha = alpha;
+        context.strokeStyle = effect.color;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(effect.x, effect.y, effect.radius * 0.6 + progress * 10, 0, Math.PI * 2);
+        context.stroke();
+        for (let index = 0; index < 4; index += 1) {
+          const angle = index * Math.PI / 2 + Math.PI / 4;
+          const innerRadius = effect.radius + progress * 3;
+          const outerRadius = innerRadius + 4 * (1 - progress);
+          context.beginPath();
+          context.moveTo(
+            effect.x + Math.cos(angle) * innerRadius,
+            effect.y + Math.sin(angle) * innerRadius
+          );
+          context.lineTo(
+            effect.x + Math.cos(angle) * outerRadius,
+            effect.y + Math.sin(angle) * outerRadius
+          );
+          context.stroke();
+        }
+        context.restore();
+      }
+    }
+
+    function drawDefeatEffects(context) {
+      for (const effect of defeatEffects) {
+        const progress = effect.elapsed / effect.duration;
+        context.save();
+        context.globalAlpha = 1 - progress;
+        context.strokeStyle = effect.color;
+        context.lineWidth = 2.5;
+        context.beginPath();
+        context.arc(effect.x, effect.y, effect.radius * 0.5 + progress * 20, 0, Math.PI * 2);
+        context.stroke();
+        for (let index = 0; index < 6; index += 1) {
+          const angle = index * Math.PI / 3;
+          const innerRadius = effect.radius * 0.4 + progress * 5;
+          const outerRadius = effect.radius + progress * 15;
+          context.beginPath();
+          context.moveTo(
+            effect.x + Math.cos(angle) * innerRadius,
+            effect.y + Math.sin(angle) * innerRadius
+          );
+          context.lineTo(
+            effect.x + Math.cos(angle) * outerRadius,
+            effect.y + Math.sin(angle) * outerRadius
+          );
+          context.stroke();
+        }
+        context.restore();
+      }
+    }
+
+    function drawDamageNumbers(context) {
+      for (const number of damageNumbers) {
+        const progress = number.elapsed / number.duration;
+        const y = number.y - progress * 24;
+        context.save();
+        context.globalAlpha = 1 - progress;
+        context.font = "700 13px Consolas, monospace";
+        context.textAlign = "center";
+        context.lineWidth = 3;
+        context.strokeStyle = "rgba(25, 32, 29, .9)";
+        context.fillStyle = number.color;
+        context.strokeText(number.text, number.x, y);
+        context.fillText(number.text, number.x, y);
+        context.restore();
+      }
+    }
+
     function draw(context) {
       for (const enemy of enemies) drawEnemy(context, enemy);
+      drawHitEffects(context);
+      drawDefeatEffects(context);
+      drawDamageNumbers(context);
     }
 
     function getActiveEnemies() {
@@ -289,6 +426,9 @@
 
     function clear() {
       enemies.length = 0;
+      hitEffects.length = 0;
+      damageNumbers.length = 0;
+      defeatEffects.length = 0;
       escapedCount = 0;
     }
 
@@ -299,6 +439,9 @@
       draw,
       clear,
       getActiveEnemies,
+      get visualEffectCount() {
+        return hitEffects.length + damageNumbers.length + defeatEffects.length;
+      },
       get activeCount() {
         return enemies.length;
       },

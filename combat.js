@@ -92,7 +92,7 @@
         const collisionDistance = target.radius + projectile.radius;
         const travelDistance = projectile.speed * deltaSeconds;
         if (distance <= collisionDistance + travelDistance) {
-          const result = enemySystem.damage(target.id, projectile.damage);
+          const result = enemySystem.damage(target.id, projectile.damage, projectile.type);
           projectiles.splice(index, 1);
           if (result.applied) {
             target.health = result.remainingHealth;

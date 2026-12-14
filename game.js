@@ -18,6 +18,7 @@ const speedButton = document.querySelector("#speed-button");
 const speedLabel = document.querySelector("#speed-label");
 const statusLabel = document.querySelector("#status");
 const coinsLabel = document.querySelector("#coins");
+const livesLabel = document.querySelector("#lives");
 const towerInfoName = document.querySelector("#tower-info-name");
 const towerInfoStats = document.querySelector("#tower-info-stats");
 const towerButtons = document.querySelectorAll(".tower-button");
@@ -34,6 +35,7 @@ const gameState = {
   selectedTowerId: null,
   pointer: null,
   coins: 130,
+  lives: 20,
   enemiesToSpawn: 0,
   spawnTimer: 0,
   escapedEnemies: 0,
@@ -136,11 +138,18 @@ function updateBattle(deltaSeconds) {
     }
   }
 
-  gameState.escapedEnemies += enemySystem.update(scaledDelta);
+  const escapedThisUpdate = enemySystem.update(scaledDelta);
+  gameState.escapedEnemies += escapedThisUpdate;
   combatSystem.update(scaledDelta);
+  if (escapedThisUpdate > 0) {
+    gameState.lives = Math.max(0, gameState.lives - escapedThisUpdate);
+    livesLabel.textContent = String(gameState.lives);
+    statusLabel.textContent = `${escapedThisUpdate} ${escapedThisUpdate === 1 ? "ENEMY" : "ENEMIES"} ESCAPED · ${gameState.lives} LIVES REMAINING`;
+  }
   if (
     gameState.enemiesToSpawn === 0 &&
     enemySystem.activeCount === 0 &&
+    enemySystem.visualEffectCount === 0 &&
     combatSystem.projectileCount === 0 &&
     combatSystem.impactCount === 0
   ) {
@@ -309,6 +318,7 @@ function resetGame() {
   gameState.finished = false;
   gameState.speed = 1;
   gameState.coins = 130;
+  gameState.lives = 20;
   gameState.enemiesToSpawn = 0;
   gameState.spawnTimer = 0;
   gameState.escapedEnemies = 0;
@@ -320,6 +330,7 @@ function resetGame() {
   combatSystem.clear();
   towerSystem.clear();
   coinsLabel.textContent = String(gameState.coins);
+  livesLabel.textContent = String(gameState.lives);
   gameStartButton.children[0].textContent = "▶";
   gameStartButton.children[1].textContent = "START GAME";
   pauseButton.children[0].textContent = "Ⅱ";
